@@ -1,13 +1,13 @@
 package com.example.clubmatch.controller;
 
+import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
 
-@RestController
+@Controller
 public class MainController {
 
     @GetMapping("/")
-    public String hello() {
-        return "소모임 매칭 시스템입니다.";
+    public String home() {
+        return "index"; // templates 폴더 안의 index.html 파일을 찾아 화면에 띄우라는 의미
     }
 }
