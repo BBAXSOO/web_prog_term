@@ -7,36 +7,50 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
-<nav class="navbar navbar-expand-lg bg-body-tertiary">
-    <div class="container-fluid">
-        <a class="navbar-brand text-primary fw-bold" href="#">Campus Team</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav ms-auto gap-3">
-                <li class="nav-item">
-                    <a class="nav-link" href="#">시간표</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="#">이벤트</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="#">소개</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="#">로그인</a>
-                </li>
-            </ul>
-        </div>
-    </div>
-</nav>
+
+<!--네비게이션 바-->
+<div th:replace="~{fragments/header :: headerFragment}"></div>
 
 <main class="text-center mt-5">
     <h2 class="display-4 fw-bold">프로젝트에서 밥친구까지</h2>
     <p class="lead text-secondary mb-5">자신에게 맞는 팀을 만들어 드립니다</p>
-    <button class="btn btn-primary btn-lg rounded-pill px-5">시작하기</button>
+    <a th:href="@{/club/new}" class="btn btn-primary btn-lg rounded-pill px-5">시작하기</a>
 </main>
+
+<div class="container mt-5 pt-5">
+    <h3 class="fw-bold mb-4">진행 중인 매칭</h3>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle text-center border-top">
+            <thead class="table-light">
+            <tr>
+                <th style="width: 10%;">이름</th>
+                <th style="width: 15%;">학과</th>
+                <th style="width: 15%;">모집 분야</th>
+                <th style="width: 10%;">모집인원</th>
+                <th style="width: 50%;">소개 글</th>
+            </tr>
+            </thead>
+            <tbody>
+                <tr th:each="club : ${clubs}"
+                    th:onclick="|location.href='@{/club/{id}(id=${club.id})}'|"
+                    class="clickable-row">
+
+                    <td class="fw-bold text-dark" th:text="${club.name}">이름</td>
+
+                    <td th:text="${club.department}">학과</td>
+                    <td th:text="${club.category}">분야</td>
+                    <td th:text="${club.memberCount + '명'}">인원</td>
+                    <td class="text-start" th:text="${club.description}">소개 글</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="text-end mt-3">
+        <a th:href="@{/club/list}" class="text-decoration-none fw-bold text-secondary">
+            더 보기 &rarr;
+        </a>
+    </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

@@ -81,3 +81,14 @@ button:hover {
     background-color: #1d4ed8; /* 마우스 올렸을 때 살짝 어두워짐 */
     transform: translateY(-2px); /* 살짝 위로 떠오르는 효과 */
 }
+
+/* 클릭 가능한 행에 대한 스타일 */
+.clickable-row {
+    cursor: pointer; /* 마우스 커서를 손가락 모양으로 변경 */
+    transition: background-color 0.2s ease; /* 색상 변화를 부드럽게 */
+}
+
+/* 마우스를 올렸을 때(Hover) 배경색 변경 */
+.clickable-row:hover {
+    background-color: #f1f5ff !important; /* 아주 연한 파란색으로 하이라이트 */
+}

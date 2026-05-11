@@ -1,0 +1,24 @@
+package com.example.clubmatch.entity;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+import java.time.LocalDateTime;
+
+@Entity // 이 클래스가 DB의 테이블과 1:1로 매칭됨을 의미
+@Getter @Setter
+public class Club {
+    @Id // 기본키(PK) 설정
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // 번호 자동 증가
+    private Long id;
+
+    private String name;        // 작성자 이름
+    private String department;  // 학과
+    private String category;    // 모집 분야 (예: 자격증 공부)
+    private String memberCount; // 모집 인원
+
+    @Column(columnDefinition = "TEXT")
+    private String description; // 소개 글
+
+    private LocalDateTime createdAt = LocalDateTime.now(); // 등록일시
+}
