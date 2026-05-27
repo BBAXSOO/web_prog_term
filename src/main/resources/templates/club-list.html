@@ -11,6 +11,12 @@
 
 <div class="container mt-5 pt-5">
     <h2 class="fw-bold mb-4">전체 소모임 매칭 목록</h2>
+    <form th:action="@{/club/list}" method="get" class="mb-4">
+        <div class="input-group justify-content-end" style="max-width: 400px; margin-left: auto;">
+            <input type="text" class="form-control" name="searchKeyword" th:value="${searchKeyword}" placeholder="작성자 이름 또는 모집 분야 검색">
+            <button class="btn btn-primary px-4" type="submit">검색</button>
+        </div>
+    </form>
     <div class="table-responsive">
         <table class="table table-hover align-middle text-center border-top">
             <thead class="table-light">
@@ -34,7 +40,23 @@
             </tr>
             </tbody>
         </table>
-    </div>
+    </div> <nav aria-label="Page navigation" class="mt-4" th:if="${clubs.totalPages > 0}">
+    <ul class="pagination justify-content-center">
+        <li class="page-item" th:classappend="${clubs.first} ? 'disabled'">
+            <a class="page-link" th:href="@{/club/list(page=${clubs.number - 1}, searchKeyword=${searchKeyword})}">이전</a>
+        </li>
+
+        <li class="page-item" th:each="pageNumber : ${#numbers.sequence(0, clubs.totalPages - 1)}"
+            th:classappend="${pageNumber == clubs.number} ? 'active'">
+            <a class="page-link" th:href="@{/club/list(page=${pageNumber}, searchKeyword=${searchKeyword})}" th:text="${pageNumber + 1}">1</a>
+        </li>
+
+        <li class="page-item" th:classappend="${clubs.last} ? 'disabled'">
+            <a class="page-link" th:href="@{/club/list(page=${clubs.number + 1}, searchKeyword=${searchKeyword})}">다음</a>
+        </li>
+    </ul>
+</nav>
+
 </div>
 </body>
 </html>

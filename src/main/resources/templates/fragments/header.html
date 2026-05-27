@@ -1,21 +1,40 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-
-<nav th:fragment="headerFragment" class="navbar navbar-expand-lg bg-body-tertiary">
-    <div class="container-fluid">
-        <a class="navbar-brand text-primary fw-bold" href="#">Campus Team</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm" th:fragment="headerFragment">
+    <div class="container">
+        <a class="navbar-brand fw-bold fs-4" th:href="@{/}">Campus Team</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav ms-auto gap-3">
-                <li class="nav-item"><a class="nav-link" href="#">시간표</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">이벤트</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">소개</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">로그인</a></li>
+            <ul class="navbar-nav ms-auto align-items-center">
+                <li class="nav-item">
+                    <a class="nav-link px-3" th:href="@{/}">소모임 찾기</a>
+                </li>
+
+                <li class="nav-item" sec:authorize="isAnonymous()">
+                    <a class="nav-link px-3" th:href="@{/login}">로그인</a>
+                </li>
+                <li class="nav-item" sec:authorize="isAnonymous()">
+                    <a class="btn btn-light ms-lg-2 rounded-pill px-4 fw-bold" th:href="@{/join}">회원가입</a>
+                </li>
+
+                <li class="nav-item ms-lg-3" sec:authorize="isAuthenticated()">
+                    <span class="text-white me-3">
+                        <strong th:text="${#authentication.name}">사용자</strong>님, 환영합니다!
+                    </span>
+                </li>
+                <li class="nav-item" sec:authorize="isAuthenticated()">
+                    <form th:action="@{/logout}" method="post" style="display: inline;">
+                        <button type="submit" class="btn btn-outline-light rounded-pill px-4 btn-sm">로그아웃</button>
+                    </form>
+                </li>
             </ul>
         </div>
     </div>
 </nav>
-
+</body>
 </html>

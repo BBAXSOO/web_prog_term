@@ -9,7 +9,7 @@
 <body>
 <div th:replace="~{fragments/header :: headerFragment}"></div>
 
-<div class="container mt-5" style="max-width: 800px;">
+<div class="container mt-5 mb-5" style="max-width: 800px;">
     <div class="card shadow-sm border-0">
         <div class="card-body p-5">
             <div class="d-flex justify-content-between align-items-center mb-4">
@@ -29,8 +29,46 @@
             <h5 class="fw-bold text-secondary mb-3">소개 글</h5>
             <p class="fs-5 lh-lg" style="white-space: pre-wrap;" th:text="${club.description}">상세 내용이 여기에 출력됩니다.</p>
 
-            <div class="mt-5 text-center">
-                <a th:href="@{/}" class="btn btn-outline-secondary px-5 rounded-pill">목록으로 돌아가기</a>
+            <div class="mt-5 text-center d-flex justify-content-center gap-3">
+                <a th:href="@{/}" class="btn btn-outline-secondary px-5 rounded-pill">목록으로</a>
+                <a th:href="@{/club/edit/{id}(id=${club.id})}" class="btn btn-warning px-5 rounded-pill fw-bold">수정하기</a>
+
+                <form th:action="@{/club/delete/{id}(id=${club.id})}" method="post" onsubmit="return confirm('정말 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.');">
+                    <button type="submit" class="btn btn-danger px-5 rounded-pill fw-bold">삭제하기</button>
+                </form>
+            </div>
+
+            <hr class="mt-5 mb-4">
+
+            <div class="comments-section bg-light p-4 rounded-3">
+                <h5 class="fw-bold mb-4">댓글 <span class="text-primary" th:text="${club.comments.size()}">0</span></h5>
+
+                 <div th:each="comment : ${club.comments}" class="bg-white p-3 rounded shadow-sm mb-3 border-start border-4 border-primary">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <strong class="text-dark" th:text="${comment.author}">작성자</strong>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <small class="text-muted" th:text="${#temporals.format(comment.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
+
+                                <form th:action="@{/club/{clubId}/comment/{commentId}/delete(clubId=${club.id}, commentId=${comment.id})}" method="post" onsubmit="return confirm('이 댓글을 삭제하시겠습니까?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.8rem;">삭제</button>
+                                </form>
+                            </div>
+                        </div>
+                        <p th:text="${comment.content}" class="mb-0 text-secondary">내용</p>
+                    </div>
+
+                <div th:if="${club.comments.isEmpty()}" class="text-center text-muted my-4">
+                    아직 댓글이 없습니다. 첫 번째 댓글을 남겨보세요!
+                </div>
+
+                <form th:action="@{/club/{id}/comment(id=${club.id})}" method="post" class="mt-4">
+                    <div class="input-group shadow-sm">
+                        <input type="text" name="author" class="form-control bg-white" placeholder="이름" style="max-width: 120px;" required>
+                        <input type="text" name="content" class="form-control bg-white" placeholder="소모임에 대한 궁금한 점이나 참여 의사를 남겨보세요." required>
+                        <button class="btn btn-primary px-4 fw-bold" type="submit">등록</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
