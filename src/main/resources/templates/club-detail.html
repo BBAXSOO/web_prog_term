@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <title>소모임 상세 보기</title>
@@ -18,7 +18,7 @@
             </div>
 
             <h3 class="fw-bold mb-3">
-                <span th:text="${club.name}">작성자 이름</span>
+                <span th:text="${club.author != null ? club.author.nickname : '탈퇴한 사용자'}">작성자 이름</span>
                 <span class="fs-5 text-secondary fw-normal" th:text="'(' + ${club.department} + ')'">학과</span>
             </h3>
 
@@ -31,9 +31,14 @@
 
             <div class="mt-5 text-center d-flex justify-content-center gap-3">
                 <a th:href="@{/}" class="btn btn-outline-secondary px-5 rounded-pill">목록으로</a>
-                <a th:href="@{/club/edit/{id}(id=${club.id})}" class="btn btn-warning px-5 rounded-pill fw-bold">수정하기</a>
 
-                <form th:action="@{/club/delete/{id}(id=${club.id})}" method="post" onsubmit="return confirm('정말 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.');">
+                <a th:href="@{/club/edit/{id}(id=${club.id})}"
+                   th:if="${club.author != null and club.author.username == #authentication.name}"
+                   class="btn btn-warning px-5 rounded-pill fw-bold">수정하기</a>
+
+                <form th:action="@{/club/delete/{id}(id=${club.id})}" method="post"
+                      th:if="${(club.author != null and club.author.username == #authentication.name) or #authorization.expression('hasAuthority(''ADMIN'')')}"
+                      onsubmit="return confirm('정말 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.');">
                     <button type="submit" class="btn btn-danger px-5 rounded-pill fw-bold">삭제하기</button>
                 </form>
             </div>
@@ -43,20 +48,38 @@
             <div class="comments-section bg-light p-4 rounded-3">
                 <h5 class="fw-bold mb-4">댓글 <span class="text-primary" th:text="${club.comments.size()}">0</span></h5>
 
-                 <div th:each="comment : ${club.comments}" class="bg-white p-3 rounded shadow-sm mb-3 border-start border-4 border-primary">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <strong class="text-dark" th:text="${comment.author}">작성자</strong>
+                <div th:each="comment : ${club.comments}" class="bg-white p-3 rounded shadow-sm mb-3 border-start border-4 border-primary">
 
-                            <div class="d-flex align-items-center gap-2">
-                                <small class="text-muted" th:text="${#temporals.format(comment.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong class="text-dark" th:text="${comment.author.nickname}">작성자</strong>
 
-                                <form th:action="@{/club/{clubId}/comment/{commentId}/delete(clubId=${club.id}, commentId=${comment.id})}" method="post" onsubmit="return confirm('이 댓글을 삭제하시겠습니까?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.8rem;">삭제</button>
-                                </form>
-                            </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <small class="text-muted" th:text="${#temporals.format(comment.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
+
+                            <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size: 0.8rem;"
+                                    th:if="${comment.author != null and comment.author.username == #authentication.name}"
+                                    th:onclick="'toggleEditForm(' + ${comment.id} + ')'">수정</button>
+
+                            <form th:action="@{/club/{clubId}/comment/{commentId}/delete(clubId=${club.id}, commentId=${comment.id})}" method="post"
+                                  th:if="${(comment.author != null and comment.author.username == #authentication.name) or #authorization.expression('hasAuthority(''ADMIN'')')}"
+                                  onsubmit="return confirm('이 댓글을 삭제하시겠습니까?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.8rem;">삭제</button>
+                            </form>
                         </div>
-                        <p th:text="${comment.content}" class="mb-0 text-secondary">내용</p>
                     </div>
+
+                    <p th:id="'comment-text-' + ${comment.id}" th:text="${comment.content}" class="mb-0 text-secondary">내용</p>
+
+                    <form th:id="'edit-form-' + ${comment.id}"
+                          th:action="@{/club/{clubId}/comment/{commentId}/edit(clubId=${club.id}, commentId=${comment.id})}"
+                          method="post" style="display: none;" class="mt-2">
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="content" class="form-control" th:value="${comment.content}" required>
+                            <button class="btn btn-warning fw-bold text-white" type="submit">저장</button>
+                            <button class="btn btn-secondary" type="button" th:onclick="'toggleEditForm(' + ${comment.id} + ')'">취소</button>
+                        </div>
+                    </form>
+                </div>
 
                 <div th:if="${club.comments.isEmpty()}" class="text-center text-muted my-4">
                     아직 댓글이 없습니다. 첫 번째 댓글을 남겨보세요!
@@ -64,8 +87,7 @@
 
                 <form th:action="@{/club/{id}/comment(id=${club.id})}" method="post" class="mt-4">
                     <div class="input-group shadow-sm">
-                        <input type="text" name="author" class="form-control bg-white" placeholder="이름" style="max-width: 120px;" required>
-                        <input type="text" name="content" class="form-control bg-white" placeholder="소모임에 대한 궁금한 점이나 참여 의사를 남겨보세요." required>
+                        <input type="text" name="content" class="form-control bg-white" placeholder="댓글을 남겨보세요." required>
                         <button class="btn btn-primary px-4 fw-bold" type="submit">등록</button>
                     </div>
                 </form>
@@ -73,5 +95,19 @@
         </div>
     </div>
 </div>
+<script>
+    function toggleEditForm(commentId) {
+        const textElement = document.getElementById('comment-text-' + commentId);
+        const formElement = document.getElementById('edit-form-' + commentId);
+
+        if (formElement.style.display === 'none') {
+            textElement.style.display = 'none'; // 기존 텍스트 숨기기
+            formElement.style.display = 'block'; // 수정 폼 보여주기
+        } else {
+            textElement.style.display = 'block'; // 기존 텍스트 보여주기
+            formElement.style.display = 'none'; // 수정 폼 숨기기
+        }
+    }
+</script>
 </body>
 </html>
