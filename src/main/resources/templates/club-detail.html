@@ -21,7 +21,41 @@
                 <span th:text="${club.name}">작성자 이름</span>
                 <span class="fs-5 text-secondary fw-normal" th:text="'(' + ${club.department} + ')'">학과</span>
             </h3>
+            <div>
+                <h3>새 일정 등록</h3>
+                <form th:action="@{|/club/${club.id}/schedule|}" method="post">
+                    <select name="dayOfWeek">
+                        <option value="월">월요일</option>
+                        <option value="화">화요일</option>
+                        <option value="수">수요일</option>
+                        <option value="목">목요일</option>
+                        <option value="금">금요일</option>
+                        <option value="토">토요일</option>
+                        <option value="일">일요일</option>
+                    </select>
+                    <input type="time" name="startTime" required> ~
+                    <input type="time" name="endTime" required>
+                    <input type="text" name="title" placeholder="일정 내용 (예: 정기 스터디)" required>
+                    <button type="submit">등록</button>
+                </form>
+            </div>
 
+            <hr>
+
+            <div>
+                <h3>소모임 시간표</h3>
+                <ul>
+                    <li th:each="schedule : ${club.schedules}">
+                        <strong th:text="${schedule.dayOfWeek} + '요일'"></strong> |
+                        <span th:text="${schedule.startTime}"></span> ~ <span th:text="${schedule.endTime}"></span> |
+                        <span th:text="${schedule.title}"></span>
+
+                        <form th:action="@{|/club/${club.id}/schedule/${schedule.id}/delete|}" method="post" style="display:inline;">
+                            <button type="submit">삭제</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
             <h5 class="text-dark mb-4">모집 인원: <span class="fw-bold text-primary" th:text="${club.memberCount + '명'}"></span></h5>
 
             <hr class="mb-4">
