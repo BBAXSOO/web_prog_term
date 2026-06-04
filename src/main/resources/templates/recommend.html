@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>추천 매칭 소모임</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/header :: headerFragment}"></div>
+
+<div class="container mt-5 pt-4">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-dark">🎯 맞춤형 추천 소모임</h2>
+        <p class="text-secondary fs-5">내 시간표와 <b>겹치지 않는 시간</b>의 소모임만 똑똑하게 골라드려요!</p>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4 mx-auto" style="max-width: 600px;">
+        <div class="card-body p-4">
+            <form th:action="@{/club/recommend}" method="get" class="d-flex gap-2">
+                <input type="text" class="form-control" name="category"
+                       th:value="${selectedCategory}" placeholder="찾고 있는 분야를 입력하세요 (예: 자격증 공부, 취미)">
+                <button class="btn btn-primary fw-bold px-4 text-nowrap" type="submit">매칭하기</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive card shadow-sm border-0 p-3 bg-white">
+        <table class="table table-hover align-middle text-center mb-0">
+            <thead class="table-light">
+            <tr>
+                <th style="width: 15%;">소모임 이름</th>
+                <th style="width: 15%;">학과</th>
+                <th style="width: 15%;">모집 분야</th>
+                <th style="width: 10%;">모집 인원</th>
+                <th style="width: 45%;">진행 시간 (소모임 시간표)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="club : ${clubs}"
+                th:onclick="|location.href='@{/club/{id}(id=${club.id})}'|"
+                style="cursor: pointer;">
+                <td class="fw-bold text-primary" th:text="${club.name}">이름</td>
+                <td th:text="${club.department}">학과</td>
+                <td><span class="badge bg-info text-dark" th:text="${club.category}">분야</span></td>
+                <td th:text="${club.memberCount + '명'}">인원</td>
+                <td class="text-start">
+                    <span th:each="sched : ${club.schedules}" class="badge bg-secondary me-1"
+                          th:text="${sched.dayOfWeek} + ' ' + ${sched.startTime} + '~' + ${sched.endTime}">
+                    </span>
+                    <span th:if="${club.schedules.isEmpty()}" class="text-muted small">등록된 시간 정보 없음</span>
+                </td>
+            </tr>
+            <tr th:if="${clubs.isEmpty()}">
+                <td colspan="5" class="py-5 text-muted fs-5">
+                    선택하신 분야 중 내 시간표와 겹치지 않는 소모임이 없습니다. 😢<br>
+                    <small class="fs-6">다른 분야를 검색하거나 개인 시간표를 조정해 보세요!</small>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>
