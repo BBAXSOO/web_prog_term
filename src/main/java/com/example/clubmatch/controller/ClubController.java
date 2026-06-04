@@ -3,9 +3,11 @@ package com.example.clubmatch.controller;
 import com.example.clubmatch.entity.Club;
 import com.example.clubmatch.entity.Comment;
 import com.example.clubmatch.entity.Member;
+import com.example.clubmatch.entity.Schedule;
 import com.example.clubmatch.repository.ClubRepository;
 import com.example.clubmatch.repository.CommentRepository;
 import com.example.clubmatch.repository.MemberRepository;
+import com.example.clubmatch.repository.ScheduleRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -20,18 +22,19 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.Authentication;
 
 import java.security.Principal;
-
 @Controller
 public class ClubController {
 
     private final ClubRepository clubRepository;
     private final CommentRepository commentRepository;
     private final MemberRepository memberRepository;
+    private final ScheduleRepository scheduleRepository;
 
-    public ClubController(ClubRepository clubRepository, CommentRepository commentRepository, MemberRepository memberRepository) {
+    public ClubController(ClubRepository clubRepository, CommentRepository commentRepository, MemberRepository memberRepository, ScheduleRepository scheduleRepository) {
         this.clubRepository = clubRepository;
         this.commentRepository = commentRepository;
         this.memberRepository = memberRepository;
+        this.scheduleRepository = scheduleRepository;
     }
 
     @GetMapping("/club/list")
@@ -173,6 +176,20 @@ public class ClubController {
         return "redirect:/club/" + clubId;
     }
 
+
+    // 11. 시간표 삭제하기 (POST)
+    @PostMapping("/club/{clubId}/schedule")
+    public String addSchedule(@PathVariable Long clubId, Schedule schedule, Principal principal) {
+        Club club = clubRepository.findById(clubId).orElseThrow();
+
+        if (!club.getAuthor().getUsername().equals(principal.getName())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "일정 등록 권한이 없습니다.");
+        }
+
+        schedule.setClub(club);
+        scheduleRepository.save(schedule);
+        return "redirect:/club/" + clubId;
+    }
 
 
 }

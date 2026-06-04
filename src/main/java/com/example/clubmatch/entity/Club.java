@@ -1,5 +1,6 @@
 package com.example.clubmatch.entity;
 
+import ch.qos.logback.core.net.SMTPAppenderBase;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -30,4 +31,5 @@ public class Club {
 
     @OneToMany(mappedBy = "club", cascade = CascadeType.ALL)
     private List<Comment> comments = new ArrayList<>();
+
 }
