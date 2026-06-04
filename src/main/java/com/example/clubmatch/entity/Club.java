@@ -14,11 +14,6 @@ public class Club {
     @GeneratedValue(strategy = GenerationType.IDENTITY) // 번호 자동 증가
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "member_id")
-
-    private Member member;
-
     private String name;        // 작성자 이름
     private String department;  // 학과
     private String category;    // 모집 분야 (예: 자격증 공부)
@@ -32,7 +27,4 @@ public class Club {
     //mappedBy는 Comment 클래스에 있는 변수 이름인 'club'과 연결된다는 뜻
     @OneToMany(mappedBy = "club", cascade = CascadeType.ALL)
     private List<Comment> comments = new ArrayList<>();
-
-    @OneToMany(mappedBy = "club", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Schedule> schedules = new ArrayList<>();
 }
