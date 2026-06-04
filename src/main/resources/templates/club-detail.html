@@ -22,7 +22,8 @@
                 <span class="fs-5 text-secondary fw-normal" th:text="'(' + ${club.department} + ')'">학과</span>
             </h3>
 
-            <div class="bg-light p-4 rounded mb-4 mt-4 border">
+            <div class="bg-light p-4 rounded mb-4 mt-4 border"
+                 th:if="${#authentication != null and club.author != null and club.author.username == #authentication.name}">
                 <h5 class="fw-bold mb-3">새 일정 등록</h5>
                 <form th:action="@{|/club/${club.id}/schedule|}" method="post" class="d-flex gap-2 align-items-center flex-wrap">
                     <select name="dayOfWeek" class="form-select w-auto">
@@ -45,23 +46,36 @@
             <div class="mb-5">
                 <h5 class="fw-bold mb-3">소모임 시간표</h5>
                 <ul class="list-group shadow-sm">
+
+                    <li th:if="${club.activityDay != null}" class="list-group-item d-flex justify-content-between align-items-center bg-light-subtle">
+                        <div>
+                            <span class="badge bg-success me-2 fs-6" th:text="${club.activityDay} + '요일'"></span>
+                            <strong class="fs-5 me-3 text-success">[정기 활동] 소모임 정기 시간</strong>
+                            <span class="text-muted fw-bold" th:text="${club.activityStartTime} + ' ~ ' + ${club.activityEndTime}"></span>
+                        </div>
+                        <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">기본 고정</span>
+                    </li>
+
                     <li th:each="schedule : ${club.schedules}" class="list-group-item d-flex justify-content-between align-items-center">
                         <div>
                             <span class="badge bg-secondary me-2 fs-6" th:text="${schedule.dayOfWeek} + '요일'"></span>
                             <strong class="fs-5 me-3" th:text="${schedule.title}"></strong>
                             <span class="text-muted" th:text="${schedule.startTime} + ' ~ ' + ${schedule.endTime}"></span>
                         </div>
-                        <form th:action="@{|/club/${club.id}/schedule/${schedule.id}/delete|}" method="post" style="display:inline;">
+                        <form th:action="@{|/club/${club.id}/schedule/${schedule.id}/delete|}" method="post" style="display:inline;"
+                              th:if="${#authentication != null and club.author != null and club.author.username == #authentication.name}">
                             <button type="submit" class="btn btn-outline-danger btn-sm">삭제</button>
                         </form>
                     </li>
-                    <li class="list-group-item text-center text-muted py-4" th:if="${club.schedules.isEmpty()}">
+
+                    <li class="list-group-item text-center text-muted py-4" th:if="${club.activityDay == null and club.schedules.isEmpty()}">
                         아직 등록된 일정이 없습니다.
                     </li>
                 </ul>
             </div>
 
             <h5 class="text-dark mb-4 mt-4">모집 인원: <span class="fw-bold text-primary" th:text="${club.memberCount + '명'}"></span></h5>
+
             <hr class="mb-4">
             <h5 class="fw-bold text-secondary mb-3">소개 글</h5>
             <p class="fs-5 lh-lg" style="white-space: pre-wrap;" th:text="${club.description}">상세 내용이 여기에 출력됩니다.</p>

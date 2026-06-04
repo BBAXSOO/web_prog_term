@@ -15,7 +15,7 @@
     <form action="/club/new" method="post">
         <div class="mb-3">
             <label class="form-label text-secondary">이름</label>
-            <input type="text" class="form-control" name="name" required>
+            <input type="text" class="form-control" name="title" required>
         </div>
         <div class="mb-3">
             <label class="form-label text-secondary">학과</label>
@@ -32,6 +32,25 @@
                 <span class="input-group-text">명</span>
             </div>
         </div>
+
+        <div class="mb-3">
+            <label class="form-label text-secondary">주요 활동 시간</label>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <select name="activityDay" class="form-select w-auto" required>
+                    <option value="월">월요일</option>
+                    <option value="화">화요일</option>
+                    <option value="수">수요일</option>
+                    <option value="목">목요일</option>
+                    <option value="금">금요일</option>
+                    <option value="토">토요일</option>
+                    <option value="일">일요일</option>
+                </select>
+                <input type="time" name="activityStartTime" class="form-control w-auto" required>
+                <span>~</span>
+                <input type="time" name="activityEndTime" class="form-control w-auto" required>
+            </div>
+        </div>
+
         <div class="mb-4">
             <label class="form-label text-secondary">소개 글</label>
             <textarea class="form-control" name="description" rows="5" required></textarea>
