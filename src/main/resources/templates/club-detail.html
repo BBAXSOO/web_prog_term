@@ -21,7 +21,9 @@
                 <span th:text="${club.name}">작성자 이름</span>
                 <span class="fs-5 text-secondary fw-normal" th:text="'(' + ${club.department} + ')'">학과</span>
             </h3>
+
             <div>
+                <!-- 추가 부분 -->
                 <h3>새 일정 등록</h3>
                 <form th:action="@{|/club/${club.id}/schedule|}" method="post">
                     <select name="dayOfWeek">
@@ -56,6 +58,7 @@
                     </li>
                 </ul>
             </div>
+            <!-- 여기까지 -->
             <h5 class="text-dark mb-4">모집 인원: <span class="fw-bold text-primary" th:text="${club.memberCount + '명'}"></span></h5>
 
             <hr class="mb-4">

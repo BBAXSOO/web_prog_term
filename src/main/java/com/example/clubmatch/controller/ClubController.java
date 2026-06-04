@@ -137,6 +137,7 @@ public class ClubController {
         return "redirect:/club/" + clubId;
     }
 
+    // ----------- 추가 부분 ------------------
     // 10. 시간표(일정) 저장하기 (POST)
     @PostMapping("/club/{clubId}/schedule")
     public String addSchedule(@PathVariable Long clubId, Schedule schedule, Principal principal) {
@@ -160,5 +161,5 @@ public class ClubController {
         scheduleRepository.deleteById(scheduleId);
         return "redirect:/club/" + clubId;
     }
-
+// --------------- 여기 까지 ---------------------
 }
