@@ -1,13 +1,11 @@
 package com.example.clubmatch.controller;
 
-import com.example.clubmatch.entity.Club;
-import com.example.clubmatch.entity.Comment;
-import com.example.clubmatch.entity.Member;
-import com.example.clubmatch.entity.Schedule;
+import com.example.clubmatch.entity.*;
 import com.example.clubmatch.repository.ClubRepository;
 import com.example.clubmatch.repository.CommentRepository;
 import com.example.clubmatch.repository.MemberRepository;
 import com.example.clubmatch.repository.ScheduleRepository;
+import com.example.clubmatch.service.ClubApplicationService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -22,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.Authentication;
 
 import java.security.Principal;
+import java.util.List;
 
 @Controller
 public class ClubController {
@@ -30,14 +29,16 @@ public class ClubController {
     private final CommentRepository commentRepository;
     private final MemberRepository memberRepository;
     private final ScheduleRepository scheduleRepository;
+    private final ClubApplicationService clubApplicationService;
 
-    // 생성자 주입을 통한 의존성 주입 (유지보수 및 테스트 코드 작성에 유리)
     public ClubController(ClubRepository clubRepository, CommentRepository commentRepository,
-                          MemberRepository memberRepository, ScheduleRepository scheduleRepository) {
+                          MemberRepository memberRepository, ScheduleRepository scheduleRepository,
+                          ClubApplicationService clubApplicationService) {
         this.clubRepository = clubRepository;
         this.commentRepository = commentRepository;
         this.memberRepository = memberRepository;
         this.scheduleRepository = scheduleRepository;
+        this.clubApplicationService = clubApplicationService;
     }
 
     // 1. 소모임 목록 조회 (페이징 및 검색 기능 포함)
@@ -56,10 +57,9 @@ public class ClubController {
         return "club-list";
     }
 
-    // 2. 소모임 개설 폼 이동 (로그인 여부 체크 추가)
+    // 2. 소모임 개설 폼 이동
     @GetMapping("/club/new")
     public String createClubForm(Principal principal) {
-        // 💡 로그인하지 않은 사용자가 접근하면 로그인 페이지로 돌려보냅니다.
         if (principal == null) {
             return "redirect:/login";
         }
@@ -77,17 +77,40 @@ public class ClubController {
         return "redirect:/";
     }
 
-    // 4. 소모임 상세보기 화면 (인증 없이 접근 가능)
+    // 4. 소모임 상세보기 화면 (💡 가입 신청서 객체 실시간 매핑 보완 완료)
     @GetMapping("/club/{id}")
-    public String clubDetail(@PathVariable Long id, Model model) {
+    public String clubDetail(@PathVariable Long id, Model model, Principal principal) {
         Club club = clubRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("해당 소모임을 찾을 수 없습니다. id=" + id));
 
         model.addAttribute("club", club);
+
+        // 로그인한 상태일 때만 가입 신청 관련 정보 바인딩
+        if (principal != null) {
+            Member loginMember = memberRepository.findByUsername(principal.getName()).orElseThrow();
+            model.addAttribute("loginMember", loginMember);
+
+            // 모든 신청서 목록 로드
+            List<ClubApplication> clubApps = clubApplicationService.getApplicationsByClub(club);
+
+            // CASE A: 로그인 유저가 이 소모임의 방장(개설자)인 경우 -> 가입 신청자 명단 전체 바인딩
+            if (club.getAuthor() != null && club.getAuthor().getUsername().equals(principal.getName())) {
+                model.addAttribute("applications", clubApps);
+            } else {
+                // CASE B: 로그인 유저가 방장이 아닌 일반 학생인 경우 -> 💡 단일 '신청서 객체' 자체를 찾아서 직접 바인딩
+                ClubApplication myApplication = clubApps.stream()
+                        .filter(app -> app.getApplicant().getUsername().equals(loginMember.getUsername()))
+                        .findFirst()
+                        .orElse(null);
+
+                model.addAttribute("myApplication", myApplication); // 💡 상세 화면 조건 분기용 변수 토스!
+            }
+        }
+
         return "club-detail";
     }
 
-    // 5. 소모임 수정 폼 이동 (작성자 본인 검증)
+    // 5. 소모임 수정 폼 이동
     @GetMapping("/club/edit/{id}")
     public String editClubForm(@PathVariable Long id, Model model, Principal principal) {
         Club club = clubRepository.findById(id).orElseThrow();
@@ -98,7 +121,7 @@ public class ClubController {
         return "edit-club";
     }
 
-    // 6. 소모임 수정 처리 (필드 교체 반영)
+    // 6. 소모임 수정 처리
     @PostMapping("/club/edit/{id}")
     public String updateClub(@PathVariable Long id, Club club, Principal principal) {
         Club originalClub = clubRepository.findById(id).orElseThrow();
@@ -111,7 +134,6 @@ public class ClubController {
         originalClub.setMemberCount(club.getMemberCount());
         originalClub.setDescription(club.getDescription());
 
-        // 💡 기존 setActivityTime 분정 후 3개 필드로 각각 매핑 수정
         originalClub.setActivityDay(club.getActivityDay());
         originalClub.setActivityStartTime(club.getActivityStartTime());
         originalClub.setActivityEndTime(club.getActivityEndTime());
@@ -120,7 +142,7 @@ public class ClubController {
         return "redirect:/club/" + id;
     }
 
-    // 7. 소모임 삭제 처리 (작성자 본인 또는 관리자(ADMIN)만 가능)
+    // 7. 소모임 삭제 처리
     @PostMapping("/club/delete/{id}")
     public String deleteClub(@PathVariable Long id, Authentication authentication) {
         if (authentication == null) {
@@ -156,7 +178,7 @@ public class ClubController {
         return "redirect:/club/" + clubId;
     }
 
-    // 9. 댓글 수정 처리 (작성자 본인만 변경 가능)
+    // 9. 댓글 수정 처리
     @PostMapping("/club/{clubId}/comment/{commentId}/edit")
     public String editComment(@PathVariable Long clubId, @PathVariable Long commentId,
                               String content, Authentication authentication) {
@@ -174,7 +196,7 @@ public class ClubController {
         return "redirect:/club/" + clubId;
     }
 
-    // 10. 댓글 삭제 처리 (작성자 본인 또는 관리자 가능)
+    // 10. 댓글 삭제 처리
     @PostMapping("/club/{clubId}/comment/{commentId}/delete")
     public String deleteComment(@PathVariable Long clubId, @PathVariable Long commentId, Authentication authentication) {
         Comment comment = commentRepository.findById(commentId).orElseThrow();
@@ -193,7 +215,7 @@ public class ClubController {
         return "redirect:/club/" + clubId;
     }
 
-    // 11. 소모임 일정(시간표) 추가 처리 (방장 권한 체크)
+    // 11. 소모임 일정(시간표) 추가 처리
     @PostMapping("/club/{clubId}/schedule")
     public String addSchedule(@PathVariable Long clubId, Schedule schedule, Principal principal) {
         Club club = clubRepository.findById(clubId).orElseThrow();
@@ -207,7 +229,7 @@ public class ClubController {
         return "redirect:/club/" + clubId;
     }
 
-    // 12. 소모임 일정(시간표) 삭제 처리 (방장 권한 체크)
+    // 12. 소모임 일정(시간표) 삭제 처리
     @PostMapping("/club/{clubId}/schedule/{scheduleId}/delete")
     public String deleteSchedule(@PathVariable Long clubId, @PathVariable Long scheduleId, Principal principal) {
         Schedule schedule = scheduleRepository.findById(scheduleId).orElseThrow();

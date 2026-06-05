@@ -46,7 +46,6 @@
             <div class="mb-5">
                 <h5 class="fw-bold mb-3">소모임 시간표</h5>
                 <ul class="list-group shadow-sm">
-
                     <li th:if="${club.activityDay != null}" class="list-group-item d-flex justify-content-between align-items-center bg-light-subtle">
                         <div>
                             <span class="badge bg-success me-2 fs-6" th:text="${club.activityDay} + '요일'"></span>
@@ -79,6 +78,93 @@
             <hr class="mb-4">
             <h5 class="fw-bold text-secondary mb-3">소개 글</h5>
             <p class="fs-5 lh-lg" style="white-space: pre-wrap;" th:text="${club.description}">상세 내용이 여기에 출력됩니다.</p>
+
+            <div class="card shadow-sm border-0 mt-5 mb-5 bg-light-subtle border-start border-4 border-primary">
+                <div class="card-body p-4">
+
+                    <div th:if="${loginMember != null and club.author != null and club.author.username == loginMember.username}">
+                        <h5 class="fw-bold mb-3 text-dark">📋 소모임 가입 신청 관리 현황</h5>
+                        <div class="table-responsive mt-3 bg-white p-2 rounded border" th:if="${not #lists.isEmpty(applications)}">
+                            <table class="table table-hover align-middle text-center mb-0" style="font-size: 0.95rem;">
+                                <thead class="table-light">
+                                <tr>
+                                    <th>지원자</th>
+                                    <th>학과/학번</th>
+                                    <th>한 줄 각오 및 다짐</th>
+                                    <th>상태</th>
+                                    <th>관리</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="app : ${applications}">
+                                    <td class="fw-bold text-primary" th:text="${app.applicant.username}">ID</td>
+                                    <td>
+                                        <span th:text="${app.applicant.department != null ? app.applicant.department : '미입력'}">학과</span><br>
+                                        <small class="text-muted" th:text="${app.applicant.studentId != null ? app.applicant.studentId : '학번미입력'}">학번</small>
+                                    </td>
+                                    <td class="text-start" th:text="${app.introduction}">소개글</td>
+                                    <td>
+                                        <span th:if="${#strings.toString(app.status) == 'PENDING'}" class="badge bg-warning text-dark">대기 중</span>
+                                        <span th:if="${#strings.toString(app.status) == 'APPROVED'}" class="badge bg-success">승인됨</span>
+                                        <span th:if="${#strings.toString(app.status) == 'REJECTED'}" class="badge bg-danger">거절됨</span>
+                                    </td>
+                                    <td>
+                                        <div th:if="${#strings.toString(app.status) == 'PENDING'}" class="d-flex gap-1 justify-content-center">
+                                            <form th:action="@{/club/application/{id}/approve(id=${app.id})}" method="post">
+                                                <button type="submit" class="btn btn-sm btn-success fw-bold px-3 rounded-pill">수락</button>
+                                            </form>
+                                            <form th:action="@{/club/application/{id}/reject(id=${app.id})}" method="post">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger fw-bold px-3 rounded-pill">거절</button>
+                                            </form>
+                                        </div>
+                                        <span th:if="${#strings.toString(app.status) != 'PENDING'}" class="text-muted small">처리 완료</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div th:if="${#lists.isEmpty(applications)}" class="text-center py-4 text-muted bg-white border rounded">
+                            현재 대기 중인 가입 신청자가 없습니다.
+                        </div>
+                    </div>
+
+                    <div th:if="${loginMember != null and (club.author == null or club.author.username != loginMember.username)}">
+                        <h5 class="fw-bold mb-3 text-dark">🚀 소모임 가입 신청</h5>
+                        <div th:if="${param.error}" class="alert alert-danger p-2 small mb-3" th:text="${param.error}"></div>
+
+                        <div th:if="${myApplication == null}">
+                            <form th:action="@{/club/{id}/apply(id=${club.id})}" method="post">
+                                <div class="input-group">
+                                    <input type="text" name="introduction" class="form-control"
+                                           placeholder="방장에게 전달할 가입 각오 및 간단한 자기소개를 입력하세요." required>
+                                    <button type="submit" class="btn btn-primary fw-bold px-4">신청서 제출</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div th:if="${myApplication != null}">
+
+                            <div th:if="${#strings.toString(myApplication.status) == 'PENDING'}" class="alert alert-info border-0 mb-0 py-3 text-center shadow-sm">
+                                <i class="bi bi-info-circle-fill me-1"></i> 이 소모임에 이미 가입 신청서를 제출하여 <b>방장의 승인을 대기 중</b>입니다. 조금만 기다려주세요! ⏳
+                            </div>
+
+                            <div th:if="${#strings.toString(myApplication.status) == 'APPROVED'}" class="alert alert-success border-0 mb-0 py-3 text-center fw-bold shadow-sm text-dark">
+                                🎉 축하합니다! 방장의 승인이 완료되어 성공적으로 <b>가입이 완료된 소모임</b>입니다.
+                            </div>
+
+                            <div th:if="${#strings.toString(myApplication.status) == 'REJECTED'}" class="alert alert-danger border-0 mb-0 py-3 text-center fw-bold shadow-sm">
+                                😢 아쉽게도 방장의 심사 결과 가입 신청이 거절된 소모임입니다.
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div th:if="${loginMember == null}" class="text-center py-2">
+                        <span class="text-muted">소모임 가입 신청은 <a th:href="@{/login}" class="fw-bold text-primary text-decoration-none">로그인</a> 후 이용 가능한 서비스입니다.</span>
+                    </div>
+
+                </div>
+            </div>
 
             <div class="mt-5 text-center d-flex justify-content-center gap-3">
                 <a th:href="@{/}" class="btn btn-outline-secondary px-5 rounded-pill">목록으로</a>
