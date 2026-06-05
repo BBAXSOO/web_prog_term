@@ -45,7 +45,8 @@ public class DummyDataLoader {
 
             for (int i = 1; i <= 40; i++) {
                 Club club = new Club();
-                club.setAuthor(student); // 작성자를 student로 지정
+                // student 객체에서 진짜 '이름'이나 '유저아이디' 글자만 꺼내서 넣어줍니다.
+                club.setMember(student.getUsername()); // 또는 student.getNickname() 또는 student.getName()
 
                 club.setTitle("테스트 소모임 제목 " + i); // 💡 아까 엔티티에 추가한 title 필드 적용!
                 club.setDepartment("컴퓨터공학과 " + i + "반");
