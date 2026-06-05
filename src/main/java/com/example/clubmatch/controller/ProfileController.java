@@ -1,6 +1,6 @@
 package com.example.clubmatch.controller;
 
-
+//
 import com.example.clubmatch.entity.Member;
 import com.example.clubmatch.repository.MemberRepository;
 import org.springframework.http.HttpStatus;
