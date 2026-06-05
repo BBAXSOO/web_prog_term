@@ -22,6 +22,16 @@ public class Member {
 
     private String category;   // 관심 분야 (매칭 1순위 데이터)
 
+    //마이페이지 관련 정의
+    private String contact; // 연락처
+    @Column(columnDefinition = "TEXT")
+    private String skills; // 개인의 보유 기술 및 스택
+
+    private String profile_depart; // 마이페이지 학과
+    private String studentId;  // 학번
+
+
+
     @Enumerated(EnumType.STRING)
     private UserRole role = UserRole.USER; // 권한 (기본값: 일반유저)
 }
