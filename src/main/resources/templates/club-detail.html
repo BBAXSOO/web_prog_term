@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <title>소모임 상세 보기</title>
@@ -18,15 +18,15 @@
             </div>
 
             <h3 class="fw-bold mb-3">
-                <span th:text="${club.name}">작성자 이름</span>
+                <span th:text="${club.author != null ? club.author.nickname : '알 수 없음'}">작성자 이름</span>
                 <span class="fs-5 text-secondary fw-normal" th:text="'(' + ${club.department} + ')'">학과</span>
             </h3>
 
-            <div>
-                <!-- 추가 부분 -->
-                <h3>새 일정 등록</h3>
-                <form th:action="@{|/club/${club.id}/schedule|}" method="post">
-                    <select name="dayOfWeek">
+            <div class="bg-light p-4 rounded mb-4 mt-4 border"
+                 th:if="${#authentication != null and club.author != null and club.author.username == #authentication.name}">
+                <h5 class="fw-bold mb-3">새 일정 등록</h5>
+                <form th:action="@{|/club/${club.id}/schedule|}" method="post" class="d-flex gap-2 align-items-center flex-wrap">
+                    <select name="dayOfWeek" class="form-select w-auto">
                         <option value="월">월요일</option>
                         <option value="화">화요일</option>
                         <option value="수">수요일</option>
@@ -35,42 +35,61 @@
                         <option value="토">토요일</option>
                         <option value="일">일요일</option>
                     </select>
-                    <input type="time" name="startTime" required> ~
-                    <input type="time" name="endTime" required>
-                    <input type="text" name="title" placeholder="일정 내용 (예: 정기 스터디)" required>
-                    <button type="submit">등록</button>
+                    <input type="time" name="startTime" class="form-control w-auto" required>
+                    <span>~</span>
+                    <input type="time" name="endTime" class="form-control w-auto" required>
+                    <input type="text" name="title" class="form-control" style="flex: 1;" placeholder="일정 내용 (예: 정기 스터디)" required>
+                    <button type="submit" class="btn btn-primary fw-bold px-3">등록</button>
                 </form>
             </div>
 
-            <hr>
+            <div class="mb-5">
+                <h5 class="fw-bold mb-3">소모임 시간표</h5>
+                <ul class="list-group shadow-sm">
 
-            <div>
-                <h3>소모임 시간표</h3>
-                <ul>
-                    <li th:each="schedule : ${club.schedules}">
-                        <strong th:text="${schedule.dayOfWeek} + '요일'"></strong> |
-                        <span th:text="${schedule.startTime}"></span> ~ <span th:text="${schedule.endTime}"></span> |
-                        <span th:text="${schedule.title}"></span>
+                    <li th:if="${club.activityDay != null}" class="list-group-item d-flex justify-content-between align-items-center bg-light-subtle">
+                        <div>
+                            <span class="badge bg-success me-2 fs-6" th:text="${club.activityDay} + '요일'"></span>
+                            <strong class="fs-5 me-3 text-success">[정기 활동] 소모임 정기 시간</strong>
+                            <span class="text-muted fw-bold" th:text="${club.activityStartTime} + ' ~ ' + ${club.activityEndTime}"></span>
+                        </div>
+                        <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">기본 고정</span>
+                    </li>
 
-                        <form th:action="@{|/club/${club.id}/schedule/${schedule.id}/delete|}" method="post" style="display:inline;">
-                            <button type="submit">삭제</button>
+                    <li th:each="schedule : ${club.schedules}" class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-secondary me-2 fs-6" th:text="${schedule.dayOfWeek} + '요일'"></span>
+                            <strong class="fs-5 me-3" th:text="${schedule.title}"></strong>
+                            <span class="text-muted" th:text="${schedule.startTime} + ' ~ ' + ${schedule.endTime}"></span>
+                        </div>
+                        <form th:action="@{|/club/${club.id}/schedule/${schedule.id}/delete|}" method="post" style="display:inline;"
+                              th:if="${#authentication != null and club.author != null and club.author.username == #authentication.name}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">삭제</button>
                         </form>
+                    </li>
+
+                    <li class="list-group-item text-center text-muted py-4" th:if="${club.activityDay == null and club.schedules.isEmpty()}">
+                        아직 등록된 일정이 없습니다.
                     </li>
                 </ul>
             </div>
-            <!-- 여기까지 -->
-            <h5 class="text-dark mb-4">모집 인원: <span class="fw-bold text-primary" th:text="${club.memberCount + '명'}"></span></h5>
+
+            <h5 class="text-dark mb-4 mt-4">모집 인원: <span class="fw-bold text-primary" th:text="${club.memberCount + '명'}"></span></h5>
 
             <hr class="mb-4">
-
             <h5 class="fw-bold text-secondary mb-3">소개 글</h5>
             <p class="fs-5 lh-lg" style="white-space: pre-wrap;" th:text="${club.description}">상세 내용이 여기에 출력됩니다.</p>
 
             <div class="mt-5 text-center d-flex justify-content-center gap-3">
                 <a th:href="@{/}" class="btn btn-outline-secondary px-5 rounded-pill">목록으로</a>
-                <a th:href="@{/club/edit/{id}(id=${club.id})}" class="btn btn-warning px-5 rounded-pill fw-bold">수정하기</a>
 
-                <form th:action="@{/club/delete/{id}(id=${club.id})}" method="post" onsubmit="return confirm('정말 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.');">
+                <a th:href="@{/club/edit/{id}(id=${club.id})}"
+                   th:if="${#authentication != null and club.author != null and club.author.username == #authentication.name}"
+                   class="btn btn-warning px-5 rounded-pill fw-bold">수정하기</a>
+
+                <form th:action="@{/club/delete/{id}(id=${club.id})}" method="post"
+                      th:if="${#authentication != null and ((club.author != null and club.author.username == #authentication.name) or #authorization.expression('hasAuthority(''ADMIN'')'))}"
+                      onsubmit="return confirm('정말 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.');">
                     <button type="submit" class="btn btn-danger px-5 rounded-pill fw-bold">삭제하기</button>
                 </form>
             </div>
@@ -80,20 +99,37 @@
             <div class="comments-section bg-light p-4 rounded-3">
                 <h5 class="fw-bold mb-4">댓글 <span class="text-primary" th:text="${club.comments.size()}">0</span></h5>
 
-                 <div th:each="comment : ${club.comments}" class="bg-white p-3 rounded shadow-sm mb-3 border-start border-4 border-primary">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <strong class="text-dark" th:text="${comment.author}">작성자</strong>
+                <div th:each="comment : ${club.comments}" class="bg-white p-3 rounded shadow-sm mb-3 border-start border-4 border-primary">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong class="text-dark" th:text="${comment.author != null ? comment.author.nickname : '알 수 없음'}">작성자</strong>
 
-                            <div class="d-flex align-items-center gap-2">
-                                <small class="text-muted" th:text="${#temporals.format(comment.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
+                        <div class="d-flex align-items-center gap-2">
+                            <small class="text-muted" th:text="${#temporals.format(comment.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
 
-                                <form th:action="@{/club/{clubId}/comment/{commentId}/delete(clubId=${club.id}, commentId=${comment.id})}" method="post" onsubmit="return confirm('이 댓글을 삭제하시겠습니까?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.8rem;">삭제</button>
-                                </form>
-                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size: 0.8rem;"
+                                    th:if="${#authentication != null and comment.author != null and comment.author.username == #authentication.name}"
+                                    th:onclick="'toggleEditForm(' + ${comment.id} + ')'">수정</button>
+
+                            <form th:action="@{/club/{clubId}/comment/{commentId}/delete(clubId=${club.id}, commentId=${comment.id})}" method="post"
+                                  th:if="${#authentication != null and ((comment.author != null and comment.author.username == #authentication.name) or #authorization.expression('hasAuthority(''ADMIN'')'))}"
+                                  onsubmit="return confirm('이 댓글을 삭제하시겠습니까?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.8rem;">삭제</button>
+                            </form>
                         </div>
-                        <p th:text="${comment.content}" class="mb-0 text-secondary">내용</p>
                     </div>
+
+                    <p th:id="'comment-text-' + ${comment.id}" th:text="${comment.content}" class="mb-0 text-secondary">내용</p>
+
+                    <form th:id="'edit-form-' + ${comment.id}"
+                          th:action="@{/club/{clubId}/comment/{commentId}/edit(clubId=${club.id}, commentId=${comment.id})}"
+                          method="post" style="display: none;" class="mt-2">
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="content" class="form-control" th:value="${comment.content}" required>
+                            <button class="btn btn-warning fw-bold text-white" type="submit">저장</button>
+                            <button class="btn btn-secondary" type="button" th:onclick="'toggleEditForm(' + ${comment.id} + ')'">취소</button>
+                        </div>
+                    </form>
+                </div>
 
                 <div th:if="${club.comments.isEmpty()}" class="text-center text-muted my-4">
                     아직 댓글이 없습니다. 첫 번째 댓글을 남겨보세요!
@@ -101,14 +137,28 @@
 
                 <form th:action="@{/club/{id}/comment(id=${club.id})}" method="post" class="mt-4">
                     <div class="input-group shadow-sm">
-                        <input type="text" name="author" class="form-control bg-white" placeholder="이름" style="max-width: 120px;" required>
-                        <input type="text" name="content" class="form-control bg-white" placeholder="소모임에 대한 궁금한 점이나 참여 의사를 남겨보세요." required>
+                        <input type="text" name="content" class="form-control bg-white" placeholder="댓글을 남겨보세요." required>
                         <button class="btn btn-primary px-4 fw-bold" type="submit">등록</button>
                     </div>
                 </form>
             </div>
-        </div>
-    </div>
+
+        </div> </div>
 </div>
+
+<script>
+    function toggleEditForm(commentId) {
+        const textElement = document.getElementById('comment-text-' + commentId);
+        const formElement = document.getElementById('edit-form-' + commentId);
+
+        if (formElement.style.display === 'none') {
+            textElement.style.display = 'none';
+            formElement.style.display = 'block';
+        } else {
+            textElement.style.display = 'block';
+            formElement.style.display = 'none';
+        }
+    }
+</script>
 </body>
 </html>

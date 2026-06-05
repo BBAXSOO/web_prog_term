@@ -40,15 +40,18 @@
             <tr th:each="club : ${clubs}"
                 th:onclick="|location.href='@{/club/{id}(id=${club.id})}'|"
                 style="cursor: pointer;">
-                <td class="fw-bold text-primary" th:text="${club.name}">이름</td>
+                <td class="fw-bold text-primary" th:text="${club.title}">이름</td>
                 <td th:text="${club.department}">학과</td>
                 <td><span class="badge bg-info text-dark" th:text="${club.category}">분야</span></td>
                 <td th:text="${club.memberCount + '명'}">인원</td>
                 <td class="text-start">
+                    <span th:if="${club.activityDay != null}" class="badge bg-success me-1"
+                          th:text="'[정기] ' + ${club.activityDay} + ' ' + ${club.activityStartTime} + '~' + ${club.activityEndTime}">
+                    </span>
                     <span th:each="sched : ${club.schedules}" class="badge bg-secondary me-1"
                           th:text="${sched.dayOfWeek} + ' ' + ${sched.startTime} + '~' + ${sched.endTime}">
                     </span>
-                    <span th:if="${club.schedules.isEmpty()}" class="text-muted small">등록된 시간 정보 없음</span>
+                    <span th:if="${club.activityDay == null and club.schedules.isEmpty()}" class="text-muted small">등록된 시간 정보 없음</span>
                 </td>
             </tr>
             <tr th:if="${clubs.isEmpty()}">

@@ -10,16 +10,16 @@ import com.example.clubmatch.repository.MemberRepository;
 import com.example.clubmatch.repository.ScheduleRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import com.example.clubmatch.repository.ScheduleRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model; // 👈 올바른 패키지로 자동 수정되었습니다.
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.core.Authentication;
 
 import java.security.Principal;
 
@@ -30,136 +30,194 @@ public class ClubController {
     private final CommentRepository commentRepository;
     private final MemberRepository memberRepository;
     private final ScheduleRepository scheduleRepository;
-    // 생성자를 통해 소모임, 댓글, 회원 저장소를 모두 주입받습니다.
-    public ClubController(ClubRepository clubRepository, CommentRepository commentRepository, MemberRepository memberRepository, ScheduleRepository scheduleRepository) {
+
+    // 생성자 주입을 통한 의존성 주입 (유지보수 및 테스트 코드 작성에 유리)
+    public ClubController(ClubRepository clubRepository, CommentRepository commentRepository,
+                          MemberRepository memberRepository, ScheduleRepository scheduleRepository) {
         this.clubRepository = clubRepository;
         this.commentRepository = commentRepository;
         this.memberRepository = memberRepository;
         this.scheduleRepository = scheduleRepository;
     }
 
-    // 1. 전체 소모임 목록 화면 보여주기 (페이징 & 검색)
+    // 1. 소모임 목록 조회 (페이징 및 검색 기능 포함)
     @GetMapping("/club/list")
-    public String clubList(Model model, @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable, String searchKeyword) {
+    public String clubList(Model model,
+                           @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
+                           String searchKeyword) {
         Page<Club> clubs;
         if (searchKeyword == null || searchKeyword.trim().isEmpty()) {
             clubs = clubRepository.findAll(pageable);
         } else {
-            clubs = clubRepository.findAll(pageable); // 엔티티 변경에 따른 임시 보완 코드 유지
+            clubs = clubRepository.findByAuthorUsernameContainingOrCategoryContaining(searchKeyword, searchKeyword, pageable);
         }
         model.addAttribute("clubs", clubs);
         model.addAttribute("searchKeyword", searchKeyword);
         return "club-list";
     }
 
-    // 2. 글쓰기 화면 보여주기 (GET)
+    // 2. 소모임 개설 폼 이동 (로그인 여부 체크 추가)
     @GetMapping("/club/new")
-    public String createClubForm() {
+    public String createClubForm(Principal principal) {
+        // 💡 로그인하지 않은 사용자가 접근하면 로그인 페이지로 돌려보냅니다.
+        if (principal == null) {
+            return "redirect:/login";
+        }
         return "create-club";
     }
 
-    // 3. 작성된 데이터 DB에 저장하기 + 작성자 연동 (POST)
+    // 3. 소모임 개설 처리 (POST)
     @PostMapping("/club/new")
     public String saveClub(Club club, Principal principal) {
-        Member member = memberRepository.findByUsername(principal.getName())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "로그인이 필요합니다."));
+        if (principal == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
 
-        club.setMember(member); // 시큐리티에서 꺼낸 로그인 회원 정보 매핑
+        Member member = memberRepository.findByUsername(principal.getName()).orElseThrow();
+        club.setAuthor(member);
         clubRepository.save(club);
         return "redirect:/";
     }
 
-    // 4. 상세보기 화면 보여주기 (GET)
+    // 4. 소모임 상세보기 화면 (인증 없이 접근 가능)
     @GetMapping("/club/{id}")
     public String clubDetail(@PathVariable Long id, Model model) {
         Club club = clubRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("해당 소모임을 찾을 수 없습니다. id=" + id));
+
         model.addAttribute("club", club);
         return "club-detail";
     }
 
-    // 5. 수정 화면 보여주기 + 본인 검증 방패 (GET)
+    // 5. 소모임 수정 폼 이동 (작성자 본인 검증)
     @GetMapping("/club/edit/{id}")
     public String editClubForm(@PathVariable Long id, Model model, Principal principal) {
-        Club club = clubRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("해당 소모임을 찾을 수 없습니다. id=" + id));
-
-        // 보안 방패: 글쓴이와 로그인한 사람이 다르면 차단
-        if (!club.getMember().getUsername().equals(principal.getName())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수정 권한이 없습니다.");
-        }
+        Club club = clubRepository.findById(id).orElseThrow();
+        if (!club.getAuthor().getUsername().equals(principal.getName()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 
         model.addAttribute("club", club);
         return "edit-club";
     }
 
-    // 6. 변경된 데이터 저장하기 + 본인 검증 방패 (POST)
+    // 6. 소모임 수정 처리 (필드 교체 반영)
     @PostMapping("/club/edit/{id}")
     public String updateClub(@PathVariable Long id, Club club, Principal principal) {
         Club originalClub = clubRepository.findById(id).orElseThrow();
+        if (!originalClub.getAuthor().getUsername().equals(principal.getName()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 
-        if (!originalClub.getMember().getUsername().equals(principal.getName())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수정 권한이 없습니다.");
-        }
+        originalClub.setTitle(club.getTitle());
+        originalClub.setDepartment(club.getDepartment());
+        originalClub.setCategory(club.getCategory());
+        originalClub.setMemberCount(club.getMemberCount());
+        originalClub.setDescription(club.getDescription());
 
-        club.setId(id);
-        club.setMember(originalClub.getMember()); // 원래 글쓴이 정보 유지
-        clubRepository.save(club);
+        // 💡 기존 setActivityTime 분정 후 3개 필드로 각각 매핑 수정
+        originalClub.setActivityDay(club.getActivityDay());
+        originalClub.setActivityStartTime(club.getActivityStartTime());
+        originalClub.setActivityEndTime(club.getActivityEndTime());
+
+        clubRepository.save(originalClub);
         return "redirect:/club/" + id;
     }
 
-    // 7. 데이터 삭제하기 + 본인 검증 방패 (POST)
+    // 7. 소모임 삭제 처리 (작성자 본인 또는 관리자(ADMIN)만 가능)
     @PostMapping("/club/delete/{id}")
-    public String deleteClub(@PathVariable Long id, Principal principal) {
-        Club club = clubRepository.findById(id).orElseThrow();
+    public String deleteClub(@PathVariable Long id, Authentication authentication) {
+        if (authentication == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        }
 
-        if (!club.getMember().getUsername().equals(principal.getName())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "삭제 권한이 없습니다.");
+        Club club = clubRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ADMIN"));
+
+        boolean isAuthor = club.getAuthor() != null &&
+                club.getAuthor().getUsername().equals(authentication.getName());
+
+        if (!isAdmin && !isAuthor) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "삭제 권한이 없습니다.");
         }
 
         clubRepository.deleteById(id);
         return "redirect:/";
     }
 
-    // 8. 댓글 저장하기 (POST)
+    // 8. 댓글 작성 처리
     @PostMapping("/club/{clubId}/comment")
-    public String addComment(@PathVariable Long clubId, Comment comment) {
-        Club club = clubRepository.findById(clubId).orElseThrow();
-        comment.setClub(club);
+    public String addComment(@PathVariable Long clubId, Comment comment, Authentication authentication) {
+        Member member = memberRepository.findByUsername(authentication.getName()).orElseThrow();
+
+        comment.setAuthor(member);
+        comment.setClub(clubRepository.findById(clubId).orElseThrow());
+
         commentRepository.save(comment);
         return "redirect:/club/" + clubId;
     }
 
-    // 9. 댓글 삭제하기 (POST)
+    // 9. 댓글 수정 처리 (작성자 본인만 변경 가능)
+    @PostMapping("/club/{clubId}/comment/{commentId}/edit")
+    public String editComment(@PathVariable Long clubId, @PathVariable Long commentId,
+                              String content, Authentication authentication) {
+        Comment comment = commentRepository.findById(commentId).orElseThrow();
+
+        boolean isAuthor = comment.getAuthor() != null &&
+                comment.getAuthor().getUsername().equals(authentication.getName());
+
+        if (!isAuthor) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "댓글 수정 권한이 없습니다.");
+        }
+
+        comment.setContent(content);
+        commentRepository.save(comment);
+        return "redirect:/club/" + clubId;
+    }
+
+    // 10. 댓글 삭제 처리 (작성자 본인 또는 관리자 가능)
     @PostMapping("/club/{clubId}/comment/{commentId}/delete")
-    public String deleteComment(@PathVariable Long clubId, @PathVariable Long commentId) {
+    public String deleteComment(@PathVariable Long clubId, @PathVariable Long commentId, Authentication authentication) {
+        Comment comment = commentRepository.findById(commentId).orElseThrow();
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ADMIN"));
+
+        boolean isAuthor = comment.getAuthor() != null &&
+                comment.getAuthor().getUsername().equals(authentication.getName());
+
+        if (!isAdmin && !isAuthor) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "댓글 삭제 권한이 없습니다.");
+        }
+
         commentRepository.deleteById(commentId);
         return "redirect:/club/" + clubId;
     }
 
-    // ----------- 추가 부분 ------------------
-    // 10. 시간표(일정) 저장하기 (POST)
+    // 11. 소모임 일정(시간표) 추가 처리 (방장 권한 체크)
     @PostMapping("/club/{clubId}/schedule")
     public String addSchedule(@PathVariable Long clubId, Schedule schedule, Principal principal) {
         Club club = clubRepository.findById(clubId).orElseThrow();
 
-        // 방패: 소모임 개설자만 시간표를 추가할 수 있게 하려면 주석을 푸세요
-        /*
-        if (!club.getMember().getUsername().equals(principal.getName())) {
+        if (!club.getAuthor().getUsername().equals(principal.getName())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "일정 등록 권한이 없습니다.");
         }
-        */
 
         schedule.setClub(club);
         scheduleRepository.save(schedule);
-        return "redirect:/club/" + clubId; // 저장 후 다시 상세 보기 화면으로 이동
+        return "redirect:/club/" + clubId;
     }
 
-    // 11. 시간표 삭제하기 (POST)
+    // 12. 소모임 일정(시간표) 삭제 처리 (방장 권한 체크)
     @PostMapping("/club/{clubId}/schedule/{scheduleId}/delete")
-    public String deleteSchedule(@PathVariable Long clubId, @PathVariable Long scheduleId) {
+    public String deleteSchedule(@PathVariable Long clubId, @PathVariable Long scheduleId, Principal principal) {
+        Schedule schedule = scheduleRepository.findById(scheduleId).orElseThrow();
+        Club club = clubRepository.findById(clubId).orElseThrow();
+
+        if (!club.getAuthor().getUsername().equals(principal.getName())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "일정 삭제 권한이 없습니다.");
+        }
+
         scheduleRepository.deleteById(scheduleId);
         return "redirect:/club/" + clubId;
     }
-// --------------- 여기 까지 ---------------------
 }

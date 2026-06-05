@@ -49,33 +49,53 @@ public class RecommendationController {
         List<Club> allClubs = clubRepository.findAll();
 
         List<Club> recommendedClubs = allClubs.stream()
-                // 조건 A: 사용자가 선택한 분야(카테고리) 필터링 (선택 안 했으면 전체 검색)
+                // 💡 추가: 내가 개설한 소모임은 추천 목록에서 제외 (username 비교)
+                .filter(club -> club.getAuthor() == null || !club.getAuthor().getUsername().equals(principal.getName()))
+
+                // 조건 A: 사용자가 선택한 분야(카테고리) 필터링
                 .filter(club -> category == null || category.trim().isEmpty() || club.getCategory().contains(category))
+
                 // 조건 B: 개인 시간표와 소모임 시간표가 겹치지 않는 것만 필터링
                 .filter(club -> !hasTimeOverlap(club, mySchedules))
                 .collect(Collectors.toList());
-
         model.addAttribute("clubs", recommendedClubs);
         model.addAttribute("selectedCategory", category);
         return "recommend";
     }
 
     /**
-     * 💡 핵심 알고리즘: 소모임의 일정과 개인의 시간표가 겹치는지 체크하는 메서드
+     * 💡 개선된 핵심 알고리즘: 소모임의 [정기 활동 시간] 및 [추가 세부 일정]이 개인 시간표와 겹치는지 모두 체크
      */
     private boolean hasTimeOverlap(Club club, List<PersonalSchedule> mySchedules) {
-        for (Schedule clubSched : club.getSchedules()) {
+
+        // 1. ⚙️ 소모임 생성/수정 시 저장한 '정기 활동 시간' 검사 필터
+        if (club.getActivityDay() != null && club.getActivityStartTime() != null && club.getActivityEndTime() != null) {
             for (PersonalSchedule mySched : mySchedules) {
-                // 1. 같은 요일인지 확인
-                if (clubSched.getDayOfWeek().equals(mySched.getDayOfWeek())) {
-                    // 2. 시간이 겹치는지 확인 조건: (시작시간A < 종료시간B) && (시작시간B < 종료시간A)
-                    if (clubSched.getStartTime().isBefore(mySched.getEndTime()) &&
-                            mySched.getStartTime().isBefore(clubSched.getEndTime())) {
-                        return true; // 시간이 겹치면 true 반환
+                // 요일이 같고
+                if (club.getActivityDay().equals(mySched.getDayOfWeek())) {
+                    // 시간이 겹친다면(시간대 중첩 조건 충족 시) 추천 대상에서 즉시 제외
+                    if (club.getActivityStartTime().isBefore(mySched.getEndTime()) &&
+                            mySched.getStartTime().isBefore(club.getActivityEndTime())) {
+                        return true;
                     }
                 }
             }
         }
-        return false; // 단 하나도 겹치지 않으면 false 반환
+
+        // 2. ⚙️ 소모임 상세 페이지에서 추가로 등록된 '세부 일정 리스트' 검사 필터
+        for (Schedule clubSched : club.getSchedules()) {
+            for (PersonalSchedule mySched : mySchedules) {
+                // 요일이 같고
+                if (clubSched.getDayOfWeek().equals(mySched.getDayOfWeek())) {
+                    // 시간이 겹친다면 추천 대상에서 제외
+                    if (clubSched.getStartTime().isBefore(mySched.getEndTime()) &&
+                            mySched.getStartTime().isBefore(clubSched.getEndTime())) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false; // 고정 정기 시간 및 추가 일정 모두 겹치지 않는다면 최종 매칭 통과
     }
 }
