@@ -19,9 +19,9 @@
 
     <div class="card shadow-sm mb-4 border-0">
         <div class="card-body p-4">
-            <h5 class="fw-bold mb-3">새 과목/일정 추가</h5>
             <form th:action="@{/member/timetable/add}" method="post" class="row g-2 align-items-center">
                 <div class="col-auto">
+                    <h5 class="fw-bold mb-3">새 과목/일정 추가</h5>
                     <select name="dayOfWeek" class="form-select fw-bold text-primary">
                         <option value="월">월요일</option>
                         <option value="화">화요일</option>
