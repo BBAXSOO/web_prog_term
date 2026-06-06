@@ -45,21 +45,34 @@ public class DummyDataLoader {
         }
 
         // 2. 테스트 학생 1 생성 (id: student, pw: 1234)
+        // 💡 해결: void 반환형에 맞게 분리한 후 repository로 객체를 다시 찾아와 기술 스택 주입
         if (memberRepository.findByUsername("student").isEmpty()) {
-            memberService.create("student", "1234", "일반학생A", "컴퓨터공학과", "IT");
-            System.out.println("✅ 학생(student) 계정 생성 완료");
+            memberService.create("student", "1234", "일반학생A", "컴퓨터공학과", "웹 개발");
+
+            Member member = memberRepository.findByUsername("student").orElseThrow();
+            member.setSkills("Java, Spring Boot, MySQL, HTML");
+            memberRepository.save(member);
+            System.out.println("✅ 학생(student) 계정 생성 및 기술 스택 초기화 완료");
         }
 
-        // 3. 테스트 학생 2 생성 (id: student2, pw: 1234) -> 💡 글을 개설하지 않는 순수 지원자 테스트용
+        // 3. 테스트 학생 2 생성 (id: student2, pw: 1234)
         if (memberRepository.findByUsername("student2").isEmpty()) {
-            memberService.create("student2", "1234", "일반학생B", "시각디자인학과", "예술");
-            System.out.println("✅ 학생(student2) 계정 생성 완료");
+            memberService.create("student2", "1234", "일반학생B", "시각디자인학과", "인공지능");
+
+            Member member = memberRepository.findByUsername("student2").orElseThrow();
+            member.setSkills("Python, PyTorch, Linear Algebra");
+            memberRepository.save(member);
+            System.out.println("✅ 학생(student2) 계정 생성 및 기술 스택 초기화 완료");
         }
 
-        // 💡 3-1. 테스트 학생 3 생성 -> student2 대신 홀수 글 방장을 맡아줄 계정
+        // 3-1. 테스트 학생 3 생성
         if (memberRepository.findByUsername("student3").isEmpty()) {
             memberService.create("student3", "1234", "일반학생C", "경영학과", "마케팅");
-            System.out.println("✅ 학생(student3) 계정 생성 완료");
+
+            Member member = memberRepository.findByUsername("student3").orElseThrow();
+            member.setSkills("Excel, PPT, GA4");
+            memberRepository.save(member);
+            System.out.println("✅ 학생(student3) 계정 생성 및 기술 스택 초기화 완료");
         }
 
         // 4. 학생 1(student)의 개인 시간표 더미 데이터 생성
@@ -88,13 +101,12 @@ public class DummyDataLoader {
         if (clubRepository.count() == 0) {
             Member student3 = memberRepository.findByUsername("student3").orElseThrow();
 
-            String[] categories = {"스터디", "문화예술", "스포츠", "자격증", "친목"};
+            String[] categories = {"웹 개발", "인공지능", "마케팅", "자격증", "친목"};
             String[] days = {"월", "화", "수", "목", "금"};
 
             for (int i = 1; i <= 40; i++) {
                 Club club = new Club();
 
-                // 💡 student2는 제외하고, 짝수는 student, 홀수는 student3이 방장이 되도록 격리 조치
                 if (i % 2 == 0) {
                     club.setAuthor(student);
                 } else {
@@ -107,7 +119,18 @@ public class DummyDataLoader {
                 String category = categories[i % categories.length];
                 club.setCategory(category);
                 club.setMemberCount(String.valueOf((i % 5) + 2));
-                club.setDescription("안녕하세요! 함께 활동할 크루를 모집합니다. 편하게 지원해주세요. 글 일련번호: " + i);
+                club.setDescription("안녕하세요! 함께 활동할 크루를 모집합니다. 열정적인 학생분들의 많은 참여 바랍니다. 글 일련번호: " + i);
+                club.setStatus("RECRUITING");
+
+                if ("웹 개발".equals(category)) {
+                    club.setRequiredTech("Java, Spring Boot, MySQL");
+                } else if ("인공지능".equals(category)) {
+                    club.setRequiredTech("Python, PyTorch, NumPy");
+                } else if ("마케팅".equals(category)) {
+                    club.setRequiredTech("Excel, PPT, Photoshop");
+                } else {
+                    club.setRequiredTech("None");
+                }
 
                 String targetDay = days[i % days.length];
                 club.setActivityDay(targetDay);
@@ -130,13 +153,12 @@ public class DummyDataLoader {
                 if (i <= 10) {
                     Comment dummyComment = new Comment();
                     dummyComment.setClub(club);
-                    // student3 글에는 student가, student 글에는 student3이 댓글을 달게 매핑
                     dummyComment.setAuthor(i % 2 == 0 ? student3 : student);
                     dummyComment.setContent("우와, 여기 소모임 조건 정말 좋네요! 참여하고 싶습니다.");
                     commentRepository.save(dummyComment);
                 }
             }
-            System.out.println("✅ student2를 제외한 다변화 소모임 데이터 40개 갱신 완료");
+            System.out.println("✅ 필수 요구 기술(requiredTech) 인프라가 적용된 소모임 데이터 40개 생성 완료");
         }
     }
 }

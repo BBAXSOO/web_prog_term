@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.time.LocalDateTime;
-import java.time.LocalTime; // 💡 LocalTime 지정을 위해 추가
+import java.time.LocalTime;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -23,10 +23,16 @@ public class Club {
     private String category;    // 모집 분야
     private String memberCount; // 모집 인원
 
+    // 💡 [요구사항 명세서 2.2 반영] 소모임이 요구하는 필수 기술 스택 필드 원천 설계 추가
+    private String requiredTech; // 예: "Java, Spring, MySQL"
+
     @Column(columnDefinition = "TEXT")
     private String description; // 소개 글
 
-    // 💡 변경: 기존 activityTime 문자열을 구조화된 시간 데이터로 분리
+    // 소모임 모집 상태 필드 (기본값: RECRUITING)
+    private String status = "RECRUITING"; // RECRUITING(모집중), CLOSED(모집완료)
+
+    // 기존 activityTime 구조화 분리 데이터
     private String activityDay;         // 활동 요일 (월, 화, 수...)
     private LocalTime activityStartTime; // 활동 시작 시간
     private LocalTime activityEndTime;   // 활동 종료 시간
@@ -38,4 +44,4 @@ public class Club {
 
     @OneToMany(mappedBy = "club", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Schedule> schedules = new ArrayList<>();
-}//
+}

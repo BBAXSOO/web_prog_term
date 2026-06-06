@@ -5,6 +5,7 @@ import com.example.clubmatch.repository.ClubRepository;
 import com.example.clubmatch.repository.CommentRepository;
 import com.example.clubmatch.repository.MemberRepository;
 import com.example.clubmatch.repository.ScheduleRepository;
+import com.example.clubmatch.repository.ClubApplicationRepository;
 import com.example.clubmatch.service.ClubApplicationService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -30,15 +31,18 @@ public class ClubController {
     private final MemberRepository memberRepository;
     private final ScheduleRepository scheduleRepository;
     private final ClubApplicationService clubApplicationService;
+    private final ClubApplicationRepository clubApplicationRepository;
 
     public ClubController(ClubRepository clubRepository, CommentRepository commentRepository,
                           MemberRepository memberRepository, ScheduleRepository scheduleRepository,
-                          ClubApplicationService clubApplicationService) {
+                          ClubApplicationService clubApplicationService,
+                          ClubApplicationRepository clubApplicationRepository) {
         this.clubRepository = clubRepository;
         this.commentRepository = commentRepository;
         this.memberRepository = memberRepository;
         this.scheduleRepository = scheduleRepository;
         this.clubApplicationService = clubApplicationService;
+        this.clubApplicationRepository = clubApplicationRepository;
     }
 
     // 1. 소모임 목록 조회 (페이징 및 검색 기능 포함)
@@ -73,11 +77,12 @@ public class ClubController {
 
         Member member = memberRepository.findByUsername(principal.getName()).orElseThrow();
         club.setAuthor(member);
+        club.setStatus("RECRUITING");
         clubRepository.save(club);
         return "redirect:/";
     }
 
-    // 4. 소모임 상세보기 화면 (💡 가입 신청서 객체 실시간 매핑 보완 완료)
+    // 4. 소모임 상세보기 화면
     @GetMapping("/club/{id}")
     public String clubDetail(@PathVariable Long id, Model model, Principal principal) {
         Club club = clubRepository.findById(id)
@@ -85,25 +90,21 @@ public class ClubController {
 
         model.addAttribute("club", club);
 
-        // 로그인한 상태일 때만 가입 신청 관련 정보 바인딩
         if (principal != null) {
             Member loginMember = memberRepository.findByUsername(principal.getName()).orElseThrow();
             model.addAttribute("loginMember", loginMember);
 
-            // 모든 신청서 목록 로드
             List<ClubApplication> clubApps = clubApplicationService.getApplicationsByClub(club);
 
-            // CASE A: 로그인 유저가 이 소모임의 방장(개설자)인 경우 -> 가입 신청자 명단 전체 바인딩
             if (club.getAuthor() != null && club.getAuthor().getUsername().equals(principal.getName())) {
                 model.addAttribute("applications", clubApps);
             } else {
-                // CASE B: 로그인 유저가 방장이 아닌 일반 학생인 경우 -> 💡 단일 '신청서 객체' 자체를 찾아서 직접 바인딩
                 ClubApplication myApplication = clubApps.stream()
                         .filter(app -> app.getApplicant().getUsername().equals(loginMember.getUsername()))
                         .findFirst()
                         .orElse(null);
 
-                model.addAttribute("myApplication", myApplication); // 💡 상세 화면 조건 분기용 변수 토스!
+                model.addAttribute("myApplication", myApplication);
             }
         }
 
@@ -121,7 +122,7 @@ public class ClubController {
         return "edit-club";
     }
 
-    // 6. 소모임 수정 처리
+    // 6. 소모임 수정 처리 (💡 요구 기술 스택requiredTech 수정 제어 통합 보완)
     @PostMapping("/club/edit/{id}")
     public String updateClub(@PathVariable Long id, Club club, Principal principal) {
         Club originalClub = clubRepository.findById(id).orElseThrow();
@@ -132,6 +133,7 @@ public class ClubController {
         originalClub.setDepartment(club.getDepartment());
         originalClub.setCategory(club.getCategory());
         originalClub.setMemberCount(club.getMemberCount());
+        originalClub.setRequiredTech(club.getRequiredTech()); // 💡 요구 기술 정합성 세이브 추가
         originalClub.setDescription(club.getDescription());
 
         originalClub.setActivityDay(club.getActivityDay());

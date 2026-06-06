@@ -2,61 +2,89 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>전체 소모임 목록</title>
+    <title>소모임 찾기</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body class="bg-light">
 <div th:replace="~{fragments/header :: headerFragment}"></div>
 
-<div class="container mt-5 pt-5">
-    <h2 class="fw-bold mb-4">전체 소모임 매칭 목록</h2>
-    <form th:action="@{/club/list}" method="get" class="mb-4">
-        <div class="input-group justify-content-end" style="max-width: 400px; margin-left: auto;">
-            <input type="text" class="form-control" name="searchKeyword" th:value="${searchKeyword}" placeholder="작성자 이름 또는 모집 분야 검색">
-            <button class="btn btn-primary px-4" type="submit">검색</button>
+<div class="container mt-5 mb-5" style="max-width: 900px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold text-dark mb-0">🔍 개설된 소모임 찾기</h3>
+        <a th:href="@{/club/new}" class="btn btn-primary fw-bold rounded-pill px-4 shadow-sm">👑 새 소모임 개설</a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4 bg-white rounded-3">
+        <div class="card-body p-3">
+            <form th:action="@{/club/list}" method="get" class="d-flex gap-2">
+                <input type="text" name="searchKeyword" th:value="${searchKeyword}" class="form-control border-0 bg-light" placeholder="방장 ID 또는 카테고리로 검색해보세요.">
+                <button type="submit" class="btn btn-dark fw-bold px-4 rounded-3">검색</button>
+            </form>
         </div>
-    </form>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle text-center border-top">
-            <thead class="table-light">
-            <tr>
-                <th style="width: 10%;">이름</th>
-                <th style="width: 15%;">학과</th>
-                <th style="width: 15%;">모집 분야</th>
-                <th style="width: 10%;">모집인원</th>
-                <th style="width: 50%;">소개 글</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="club : ${clubs}"
-                th:onclick="|location.href='@{/club/{id}(id=${club.id})}'|"
-                class="clickable-row">
-                <td class="fw-bold text-dark" th:text="${club.title}">이름</td>
-                <td th:text="${club.department}">학과</td>
-                <td th:text="${club.category}">분야</td>
-                <td th:text="${club.memberCount + '명'}">인원</td>
-                <td class="text-start" th:text="${club.description}">소개 글</td>
-            </tr>
-            </tbody>
-        </table>
-    </div> <nav aria-label="Page navigation" class="mt-4" th:if="${clubs.totalPages > 0}">
-    <ul class="pagination justify-content-center">
-        <li class="page-item" th:classappend="${clubs.first} ? 'disabled'">
-            <a class="page-link" th:href="@{/club/list(page=${clubs.number - 1}, searchKeyword=${searchKeyword})}">이전</a>
-        </li>
+    </div>
 
-        <li class="page-item" th:each="pageNumber : ${#numbers.sequence(0, clubs.totalPages - 1)}"
-            th:classappend="${pageNumber == clubs.number} ? 'active'">
-            <a class="page-link" th:href="@{/club/list(page=${pageNumber}, searchKeyword=${searchKeyword})}" th:text="${pageNumber + 1}">1</a>
-        </li>
+    <div th:if="${clubs != null and not clubs.isEmpty()}">
+        <div th:each="club : ${clubs}" class="card shadow-sm border-0 mb-3 rounded-3 overflow-hidden bg-white position-relative">
 
-        <li class="page-item" th:classappend="${clubs.last} ? 'disabled'">
-            <a class="page-link" th:href="@{/club/list(page=${clubs.number + 1}, searchKeyword=${searchKeyword})}">다음</a>
-        </li>
-    </ul>
-</nav>
+            <div class="position-absolute" style="top: 15px; right: 20px;">
+                <span th:if="${club.status == 'CLOSED'}" class="badge bg-secondary px-3 py-2 rounded-pill fw-bold">🔒 모집완료</span>
+                <span th:if="${club.status != 'CLOSED'}" class="badge bg-success px-3 py-2 rounded-pill fw-bold">🚀 모집중</span>
+            </div>
 
+            <div class="card-body p-4">
+                <span class="text-primary small fw-bold" th:text="${club.department}">학과 정보</span>
+                <h4 class="fw-bold text-dark my-2">
+                    <a th:href="@{|/club/${club.id}|}" th:text="${club.title}" class="text-decoration-none text-dark card-hover-title">소모임 제목</a>
+                </h4>
+
+                <div class="d-flex gap-2 align-items-center flex-wrap my-3">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-bold" th:text="'🎯 ' + ${club.category}">분야</span>
+
+                    <span th:if="${club.requiredTech != null and club.requiredTech != 'None'}"
+                          th:each="tech : ${#strings.arraySplit(club.requiredTech, ',')}"
+                          th:text="${#strings.trim(tech)}"
+                          class="badge bg-dark-subtle text-dark px-2.5 py-1.5 rounded border small fw-semibold">기술 스택</span>
+                    <span th:if="${club.requiredTech == null || club.requiredTech == 'None'}" class="badge bg-light text-muted border px-2.5 py-1.5 rounded small">💻 필수 기술 없음</span>
+                </div>
+
+                <hr class="text-black-50 my-3">
+
+                <div class="d-flex justify-content-between align-items-center text-muted small">
+                    <div>
+                        👑 방장: <span class="fw-bold text-secondary" th:text="${club.author != null ? club.author.nickname : '알 수 없음'}">방장닉네임</span>
+                        <span class="mx-2">|</span>
+                        👥 정원: <span class="fw-bold text-primary" th:text="${club.memberCount} + '명'">0명</span>
+                        <span class="mx-2">|</span>
+                        📅 요일: <span class="fw-bold text-success" th:text="${club.activityDay} + '요일'">월</span>
+                    </div>
+                    <a th:href="@{|/club/${club.id}|}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold">자세히 보기 ➔</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-center mt-4" th:if="${clubs.totalPages > 1}">
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" th:classappend="${!clubs.hasPrevious()} ? 'disabled'">
+                        <a class="page-link" th:href="@{/club/list(page=${clubs.number - 1}, searchKeyword=${searchKeyword})}">이전</a>
+                    </li>
+                    <li class="page-item" th:each="page : ${#numbers.sequence(0, clubs.totalPages - 1)}" th:classappend="${page == clubs.number} ? 'active'">
+                        <a class="page-link" th:href="@{/club/list(page=${page}, searchKeyword=${searchKeyword})}" th:text="${page + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${!clubs.hasNext()} ? 'disabled'">
+                        <a class="page-link" th:href="@{/club/list(page=${clubs.number + 1}, searchKeyword=${searchKeyword})}">다음</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <div th:if="${clubs == null or clubs.isEmpty()}" class="card shadow-sm border-0 p-5 text-center bg-white rounded-3">
+        <span class="display-4 mb-3">💬</span>
+        <h5 class="fw-bold text-secondary">현재 개설된 소모임이 존재하지 않습니다.</h5>
+        <p class="text-muted small">첫 번째 멋진 소모임의 방장이 되어 크루를 모집해보세요!</p>
+    </div>
 </div>
 </body>
 </html>

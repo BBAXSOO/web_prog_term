@@ -3,6 +3,7 @@ package com.example.clubmatch.controller;
 import com.example.clubmatch.entity.Club;
 import com.example.clubmatch.entity.ClubApplication;
 import com.example.clubmatch.entity.Member;
+import com.example.clubmatch.entity.ApplicationStatus;
 import com.example.clubmatch.repository.ClubApplicationRepository;
 import com.example.clubmatch.repository.ClubRepository;
 import com.example.clubmatch.repository.MemberRepository;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
+import java.util.List;
 
 @Controller
 public class ClubApplicationController {
@@ -56,7 +58,7 @@ public class ClubApplicationController {
     }
 
     /**
-     * [방장] 가입 신청 수락 처리
+     * [방장] 가입 신청 수락 처리 (💡 자동 마감 로직 통합 완료)
      */
     @PostMapping("/club/application/{id}/approve")
     public String approveApplication(@PathVariable("id") Long id, Principal principal) {
@@ -66,9 +68,26 @@ public class ClubApplicationController {
 
         ClubApplication application = clubApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "신청 내역을 찾을 수 없습니다."));
-        Long clubId = application.getClub().getId();
+        Club club = application.getClub();
+        Long clubId = club.getId();
 
+        // 1. 기존의 서비스 수락 로직 호출 (상태가 APPROVED로 변경됨)
         clubApplicationService.approve(id, host);
+
+        // ===================================================================
+        // 💡 [황세현 자동 마감 실시간 체크 비즈니스 규칙]
+        // 2. 현재 소모임에 가입 승인(APPROVED) 처리된 조원의 총 인원수 카운트
+        List<ClubApplication> allApps = clubApplicationRepository.findByClub(club);
+        long approvedCount = allApps.stream()
+                .filter(app -> app.getStatus() == ApplicationStatus.APPROVED)
+                .count();
+
+        // 3. 현재 팀원 수가 최대 모집 인원(memberCount) 이상이면 소모임을 즉시 CLOSED(마감) 상태로 대전환
+        if (club.getMemberCount() != null && approvedCount >= Integer.parseInt(club.getMemberCount())) {
+            club.setStatus("CLOSED");
+            clubRepository.save(club); // 💡 상태 변화 영속성 컨텍스트 반영
+        }
+        // ===================================================================
 
         return "redirect:/club/" + clubId;
     }
