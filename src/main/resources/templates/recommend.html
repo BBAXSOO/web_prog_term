@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"> <head>
     <meta charset="UTF-8">
     <title>💡 AI 스마트 소모임 추천 결과</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -11,7 +11,7 @@
 
 <div class="container mt-5 mb-5" style="max-width: 850px;">
     <div class="text-center mb-5">
-        <h2 class="fw-bold text-dark">💡 <span th:text="${loginMember.nickname}">유저</span>님을 위한 맞춤 소모임 추천</h2>
+        <h2 class="fw-bold text-dark">💡 <span th:text="${#authentication.name}">유저</span>님을 위한 맞춤 소모임 추천</h2>
         <p class="text-muted fs-5 mt-2">등록하신 전공 및 기술 스택 단어를 분석하여 가장 정합도가 높은 상위 3개 모임을 선정했습니다.</p>
     </div>
 
@@ -31,7 +31,7 @@
                             <span class="badge bg-success-subtle text-success border px-3 py-2 rounded-pill fw-bold" th:text="${result.club.category}">분야</span>
                         </div>
                         <p class="text-secondary small mb-3">
-                            👑 방장: <span th:text="${result.club.author != null ? result.club.author.nickname : '알 수 없음'}"></span>
+                            👑 방장: <span th:text="${result.club.author != null ? result.club.author.username : '알 수 없음'}"></span>
                             | 🎓 전공: <span th:text="${result.club.department}"></span>
                             | 👥 정원: <span th:text="${result.club.memberCount} + '명'"></span >
                         </p>

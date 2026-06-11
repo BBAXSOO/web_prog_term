@@ -4,9 +4,11 @@ import com.example.clubmatch.entity.Club;
 import com.example.clubmatch.entity.ClubApplication;
 import com.example.clubmatch.entity.Member;
 import com.example.clubmatch.entity.ApplicationStatus;
+import com.example.clubmatch.entity.Notification; // 💡 알림 엔티티 추가
 import com.example.clubmatch.repository.ClubApplicationRepository;
 import com.example.clubmatch.repository.ClubRepository;
 import com.example.clubmatch.repository.MemberRepository;
+import com.example.clubmatch.repository.NotificationRepository; // 💡 알림 저장소 추가
 import com.example.clubmatch.service.ClubApplicationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -26,14 +28,20 @@ public class ClubApplicationController {
     private final MemberRepository memberRepository;
     private final ClubApplicationRepository clubApplicationRepository;
 
+    // 💡 1. 알림 저장소 변수 추가
+    private final NotificationRepository notificationRepository;
+
+    // 💡 2. 생성자에 알림 저장소 연결
     public ClubApplicationController(ClubApplicationService clubApplicationService,
                                      ClubRepository clubRepository,
                                      MemberRepository memberRepository,
-                                     ClubApplicationRepository clubApplicationRepository) {
+                                     ClubApplicationRepository clubApplicationRepository,
+                                     NotificationRepository notificationRepository) {
         this.clubApplicationService = clubApplicationService;
         this.clubRepository = clubRepository;
         this.memberRepository = memberRepository;
         this.clubApplicationRepository = clubApplicationRepository;
+        this.notificationRepository = notificationRepository;
     }
 
     /**
@@ -50,6 +58,16 @@ public class ClubApplicationController {
 
         try {
             clubApplicationService.apply(club, applicant, introduction);
+
+            // ===================================================================
+            // 💡 [알림 발송] 지원자가 가입 신청을 하면 -> '방장'에게 알림 전송!
+            Notification noti = new Notification();
+            noti.setType("APPLICATION_REQUEST");
+            noti.setMessage(applicant.getUsername() + "님이 '" + club.getTitle() + "' 모임에 가입 신청을 보냈습니다. 📝");
+            noti.setMember(club.getAuthor()); // 알림 수신자: 모임 개설자(방장)
+            notificationRepository.save(noti);
+            // ===================================================================
+
         } catch (IllegalStateException e) {
             return "redirect:/club/" + id + "?error=" + e.getMessage();
         }
@@ -58,7 +76,7 @@ public class ClubApplicationController {
     }
 
     /**
-     * [방장] 가입 신청 수락 처리 (💡 자동 마감 로직 통합 완료)
+     * [방장] 가입 신청 수락 처리
      */
     @PostMapping("/club/application/{id}/approve")
     public String approveApplication(@PathVariable("id") Long id, Principal principal) {
@@ -75,23 +93,32 @@ public class ClubApplicationController {
         clubApplicationService.approve(id, host);
 
         // ===================================================================
-        // 💡 [황세현 자동 마감 실시간 체크 비즈니스 규칙]
+        // 💡 [알림 발송] 방장이 수락 버튼을 누르면 -> '지원자'에게 축하 알림 전송!
+        Notification noti = new Notification();
+        noti.setType("APPROVAL_RESULT");
+        noti.setMessage("축하합니다! 🎉 '" + club.getTitle() + "' 모임의 가입 신청이 최종 승인되었습니다.");
+        noti.setMember(application.getApplicant()); // 알림 수신자: 지원자
+        notificationRepository.save(noti);
+        // ===================================================================
+
         // 2. 현재 소모임에 가입 승인(APPROVED) 처리된 조원의 총 인원수 카운트
         List<ClubApplication> allApps = clubApplicationRepository.findByClub(club);
         long approvedCount = allApps.stream()
                 .filter(app -> app.getStatus() == ApplicationStatus.APPROVED)
                 .count();
 
-        // 3. 현재 팀원 수가 최대 모집 인원(memberCount) 이상이면 소모임을 즉시 CLOSED(마감) 상태로 대전환
+        // 3. 현재 팀원 수가 최대 모집 인원 이상이면 소모임을 즉시 CLOSED(마감) 상태로 전환
         if (club.getMemberCount() != null && approvedCount >= Integer.parseInt(club.getMemberCount())) {
             club.setStatus("CLOSED");
-            clubRepository.save(club); // 💡 상태 변화 영속성 컨텍스트 반영
+            clubRepository.save(club);
         }
-        // ===================================================================
 
         return "redirect:/club/" + clubId;
     }
 
+    /**
+     * [방장] 가입 신청 거절 처리
+     */
     /**
      * [방장] 가입 신청 거절 처리
      */
@@ -103,9 +130,21 @@ public class ClubApplicationController {
 
         ClubApplication application = clubApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "신청 내역을 찾을 수 없습니다."));
-        Long clubId = application.getClub().getId();
+
+        // 💡 오류 해결: 여기서 club 변수를 명시적으로 꺼내줍니다!
+        Club club = application.getClub();
+        Long clubId = club.getId();
 
         clubApplicationService.reject(id, host);
+
+        // ===================================================================
+        // 💡 [알림 발송] 방장이 거절 버튼을 누르면 -> '지원자'에게 거절 알림 전송!
+        Notification noti = new Notification();
+        noti.setType("APPROVAL_RESULT");
+        noti.setMessage("아쉽게도 '" + club.getTitle() + "' 모임의 가입 심사에서 반려되었습니다. 😢");
+        noti.setMember(application.getApplicant()); // 알림 수신자: 지원자
+        notificationRepository.save(noti);
+        // ===================================================================
 
         return "redirect:/club/" + clubId;
     }
