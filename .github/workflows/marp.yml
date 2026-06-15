@@ -31,5 +31,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        # 💡 v2에서 v4로 업데이트!
         uses: actions/deploy-pages@v4
