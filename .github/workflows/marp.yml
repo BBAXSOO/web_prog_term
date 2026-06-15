@@ -1,0 +1,35 @@
+name: Marp Build and Deploy
+on:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    
+      - uses: actions/checkout@v4
+      
+      - name: Build Marp slide
+        
+        run: npx @marp-team/marp-cli@latest WEB_program_ppt.md -o index.html
+        
+      - name: Upload artifact
+       
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+          
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        # 💡 v2에서 v4로 업데이트!
+        uses: actions/deploy-pages@v4
