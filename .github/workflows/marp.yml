@@ -2,6 +2,10 @@ name: Marp Build and Deploy
 on:
   push:
     branches: [ main ]
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
