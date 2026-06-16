@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.0.6'
     id 'io.spring.dependency-management' version '1.1.7'
-    id 'war' // [추가] WAR 빌드를 위한 플러그인
+    id 'war' // WAR 빌드를 위한 플러그인
 }
 
 group = 'com.example'
@@ -20,15 +20,13 @@ repositories {
 }
 
 dependencies {
-    // 변경: webmvc 대신 표준 web 의존성을 사용합니다.
     implementation 'org.springframework.boot:spring-boot-starter-web'
-
-    // 추가: 폼 입력값 검증을 위해 나중에 필요할 수도 있으니 넣어두면 좋습니다.
     implementation 'org.springframework.boot:spring-boot-starter-validation'
-
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    runtimeOnly 'com.h2database:h2'
+
+    // 🌟 [핵심 수정]: 자바 코드에서 강제로 H2 서블릿을 꺼내기 위해 implementation으로 권한을 올렸습니다!
+    implementation 'com.h2database:h2'
 
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
@@ -36,7 +34,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
 
-    // [추가] 외장 Tomcat 배포 시 내장 톰캣이 충돌하지 않도록 런타임에서 제외
+    // 외장 Tomcat 배포 시 내장 톰캣이 충돌하지 않도록 런타임에서 제외
     providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
