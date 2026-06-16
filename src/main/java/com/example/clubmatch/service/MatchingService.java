@@ -21,9 +21,11 @@ public class MatchingService {
      * [방법 A 정밀 고도화형] 유저의 기술과 소모임 요구 기술(requiredTech)을 단어 단위 배열로 쪼개 교차 채점
      */
     public List<MatchingResultDto> getTopMatches(Member member) {
-        // 1. 모집 중(RECRUITING)인 열린 소모임들만 타겟 추출 [요구사항 FR-12 반영]
+        // 🌟 [버그 수정]: 안전하고 확실한 username 비교 방식으로 변경하여 내가 작성한 글을 정확하게 제외합니다.
         List<Club> openClubs = clubRepository.findAll().stream()
                 .filter(club -> club.getStatus() == null || "RECRUITING".equals(club.getStatus()))
+                // 💡 작성자가 존재하고, 그 작성자의 username(아이디)이 로그인한 유저의 username과 다를 때만 추천 리스트에 포함합니다.
+                .filter(club -> club.getAuthor() == null || !club.getAuthor().getUsername().equals(member.getUsername()))
                 .collect(Collectors.toList());
 
         List<MatchingResultDto> results = new ArrayList<>();
