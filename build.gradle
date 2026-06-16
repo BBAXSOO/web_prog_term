@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.0.6'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'war' // [추가] WAR 빌드를 위한 플러그인
 }
 
 group = 'com.example'
@@ -34,6 +35,9 @@ dependencies {
 
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
+
+    // [추가] 외장 Tomcat 배포 시 내장 톰캣이 충돌하지 않도록 런타임에서 제외
+    providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }
