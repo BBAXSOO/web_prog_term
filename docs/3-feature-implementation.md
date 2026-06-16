@@ -1,6 +1,6 @@
 # Feature Implementation
 
-## 1. 기능적 요구사항 분석 및 정리
+## 3. 기능적 요구사항 분석 및 정리
 | 요구사항 번호 | 간단 설명 | 관련 소스 | 구현 여부 |
 | --- | --- | --- | --- |
 | FR-01 | 회원가입 | src/main/java/com.example.clubmatch/controller/MemberController.java | &#x2705; 완성 |
@@ -19,7 +19,7 @@
 | FR-14 | 대시보드 알림 | src/main/java/com.example.clubmatch/entity/Notification.java | &#x1F536; 부분완성 |
 | FR-15 | 시간표 생성 | src/main/java/com.example.clubmatch/controller/TimetableController.java, src/main/java/com.example.clubmatch/model/Schedule.java | &#x2705; 완성 |
 
-## 3.2 구현 내용 설명
+## 3.1 구현 내용 설명
 
 FR -01:  회원가입
 - 구현 여부 : &#x2705; 완성
@@ -73,18 +73,18 @@ FR -10: 가입 승인/거절
 
 FR -11: 스마트 매칭 요청
 - 구현 여부 : &#x2705; 완성
-- 관련 소스: src/main/java/com.example.clubmatch/controller/RecommendationController.java
+- 관련 소스: src/main/java/com.example.clubmatch/service/MatchingService.java
 - 설명: 로그인된 사용자가 별도의 추천 매칭 탭을 통해 스마트 매칭을 사용할 수 있도록 구현.
 
 FR -12: 스마트 매칭 알고리즘
 - 구현 여부 : &#x2705; 완성
-- 관련 소스: src/main/java/com.example.clubmatch/controller/RecommendationController.java
+- 관련 소스: src/main/java/com.example.clubmatch/service/MatchingService.java
 - 설명: 사용자 프로필에 등록한 관심사와 기술 스택의 점수를 부여하여, 키워드가 일치할 때 마다 점수를 계산하는 방식.
 
 FR -13: 매칭 결과 제공
 - 구현 여부 : &#x2705; 완성
 - 관련 소스: src/main/java/com.example.clubmatch/controller/RecommendationController.java
-- 설명: 계산된 적합도 점수를 기준으로 전체 모임을 내림차순으로 정렬하여 상위 3개의 모임만을 출력한다.
+- 설명: 가입 신청한 모임의 승인 결과를 마이페이지에서 확인할 수 있음.
 
 FR -14: 대시보드 알림
 - 구현 여부 : &#x1F536; 부분완성
