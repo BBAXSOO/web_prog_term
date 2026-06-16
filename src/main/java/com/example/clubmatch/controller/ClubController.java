@@ -45,7 +45,7 @@ public class ClubController {
         this.clubApplicationRepository = clubApplicationRepository;
     }
 
-    // 1. 소모임 목록 조회 (페이징 및 검색 기능 포함)
+    // 1. 소모임 목록 조회 (페이징 및 통합 검색 기능 포함)
     @GetMapping("/club/list")
     public String clubList(Model model,
                            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
@@ -54,7 +54,10 @@ public class ClubController {
         if (searchKeyword == null || searchKeyword.trim().isEmpty()) {
             clubs = clubRepository.findAll(pageable);
         } else {
-            clubs = clubRepository.findByAuthorUsernameContainingOrCategoryContaining(searchKeyword, searchKeyword, pageable);
+            // 💡 [기능 수정] 확장된 레포지토리 메서드에 검색어를 인자별로 매핑하여 다각도 검색을 수행합니다.
+            clubs = clubRepository.findByTitleContainingOrCategoryContainingOrDepartmentContainingOrAuthorNicknameContainingOrAuthorUsernameContaining(
+                    searchKeyword, searchKeyword, searchKeyword, searchKeyword, searchKeyword, pageable
+            );
         }
         model.addAttribute("clubs", clubs);
         model.addAttribute("searchKeyword", searchKeyword);
@@ -122,7 +125,7 @@ public class ClubController {
         return "edit-club";
     }
 
-    // 6. 소모임 수정 처리 (💡 요구 기술 스택requiredTech 수정 제어 통합 보완)
+    // 6. 소모임 수정 처리
     @PostMapping("/club/edit/{id}")
     public String updateClub(@PathVariable Long id, Club club, Principal principal) {
         Club originalClub = clubRepository.findById(id).orElseThrow();
@@ -133,7 +136,7 @@ public class ClubController {
         originalClub.setDepartment(club.getDepartment());
         originalClub.setCategory(club.getCategory());
         originalClub.setMemberCount(club.getMemberCount());
-        originalClub.setRequiredTech(club.getRequiredTech()); // 💡 요구 기술 정합성 세이브 추가
+        originalClub.setRequiredTech(club.getRequiredTech());
         originalClub.setDescription(club.getDescription());
 
         originalClub.setActivityDay(club.getActivityDay());
